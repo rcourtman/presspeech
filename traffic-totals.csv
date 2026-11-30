@@ -17,3 +17,6 @@ snapshot_date,repo,metric,count,uniques
 2026-11-23,rcourtman/homebrew-presspeech,clones,32,27
 2026-11-23,rcourtman/presspeech,clones,130,88
 2026-11-23,rcourtman/presspeech,views,92,35
+2026-11-30,rcourtman/homebrew-presspeech,clones,30,25
+2026-11-30,rcourtman/presspeech,clones,208,108
+2026-11-30,rcourtman/presspeech,views,96,43
