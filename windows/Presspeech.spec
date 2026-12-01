@@ -43,13 +43,14 @@ for package in (
 hiddenimports += collect_submodules("transformers.models", on_error="ignore")
 
 # Include distribution metadata for libraries that query importlib.metadata at
-# import time (notably httpx2/httpcore2, which lack PyInstaller hooks) or via
-# runtime dependency checks.
+# import time (notably httpx2/httpcore2/kernels, which lack PyInstaller hooks)
+# or via runtime dependency checks.
 for distribution in (
     "transformers",
     "huggingface-hub",
     "httpx2",
     "httpcore2",
+    "kernels",
     "hf-xet",
     "tokenizers",
     "safetensors",
