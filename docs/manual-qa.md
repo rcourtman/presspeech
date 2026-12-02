@@ -166,6 +166,19 @@ documented feedback route is unavailable to the users it asks to report.
 
 ## Windows Release Qualification
 
+**Published artifact checked 2 December 2026.**
+[Windows 0.1.14](https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.14),
+commit `dd5e2b6a727d33716cf4eaee892386e038edb5f5`,
+`Presspeech-Setup-0.1.14-x64.exe`, 1,716,567,846 bytes.
+Attested SHA-256: `ee7891e5d71168f352ef94c8de656b074901b9e43ac410883277c39d25a51a7f`.
+
+| Published prerelease check | Result |
+| --- | --- |
+| Immutable release attestation and published checksum | Pass — verified the tag, asset metadata and checksum sidecar. |
+| Installer and CPU coverage | The release notes record hosted install, upgrade, CPU warm-up and uninstall checks. The installer is unsigned. |
+| Toggle deadline in the tagged source (simulated clock) | Fail — with release at 700 ms and the next poll at 800 ms, the helper accepted the release past its 500 ms deadline. |
+| Physical modifier hotkey, delivery into target apps, microphone, GPU and sleep/resume | Not run in this review. Clean CPU and NVIDIA end-to-end qualification remains open. |
+
 Record enough context to make each result reproducible:
 
 - candidate version and commit; installer filename, byte size, and SHA-256;
@@ -198,6 +211,12 @@ explicitly narrow the supported scope before promotion.
 | Windows 10 x64 without usable CUDA, on an edition still receiving security updates | clean profile | `base.en` on CPU | |
 | Windows 10 x64 with a supported NVIDIA GPU, on an edition still receiving security updates | clean profile | default Parakeet model on CUDA | |
 
+For the modifier toggle row, use a short dictation. Release Right Alt promptly
+and check for a single insertion. Repeat while holding Right Alt for at least
+one second after transcription reaches delivery. Release it and check that the
+field stays empty, the previous clipboard survives, and the full dictation is
+available in Delivery Recovery. Mark timing you cannot establish **Not run**.
+
 For each configuration, also record this release-gate matrix:
 
 | Required path | Result |
@@ -206,6 +225,7 @@ For each configuration, also record this release-gate matrix:
 | First model preparation through first successful dictation | |
 | Pinned model integrity: same-size cached-file rewrite with restored last-write time is rejected offline | |
 | Ten consecutive dictations into Notepad | |
+| Right Alt toggle stop in a blank field, with prompt release and with release after the 500 ms wait expires | |
 | Ten short-phrase onset checks across hold/toggle; first word or syllable retained | |
 | A physical hold across the OS key-repeat interval remains one capture until release | |
 | Five consecutive dictations into a current Chromium browser text field | |
@@ -792,6 +812,18 @@ keyboard access testing in addition to assistive-technology testing.
 
 ## macOS Release Qualification
 
+**Published artifact checked 2 December 2026.**
+[macOS 0.3.12](https://github.com/rcourtman/presspeech/releases/tag/v0.3.12),
+commit `6a8bd8db49a2e969432f6a28c2790dce8cbd54c4`,
+`Presspeech.zip`, 11,260,857 bytes.
+SHA-256: `ed00b6494851446516e393456c980061174c7b53add62c029669a2ccdc575a17`.
+
+| Published release check | Result |
+| --- | --- |
+| Immutable release attestation, downloaded archive checksum and bundle version | Pass — the archive matched the published checksum and contained version 0.3.12. |
+| Developer ID signature, Gatekeeper assessment and staple | Pass — strict deep signature verification, execute assessment and ticket validation succeeded on the extracted app. |
+| Physical modifier hotkey, same-window browser tabs, Electron delivery, clipboard recovery, microphone and sleep/wake | Not run in this review. Physical target-app qualification remains open. |
+
 Qualify the notarised candidate archive, not a locally rebuilt substitute.
 Record enough context to make each result reproducible:
 
@@ -837,6 +869,7 @@ Record this release-gate matrix against the exact installed candidate:
 | Ten TextEdit and ten slow Electron manual-restore trials for issue #36 | |
 | First macOS pasteboard-access prompt during opt-in clipboard preservation, when supported: correct-field delivery or explicit copy-only recovery, never insertion into the prompt or another window | |
 | Manual restore preserves a representative rich-text clipboard item, not just its plain-text fallback | |
+| Right Option toggle stop in a blank field, with prompt release and with release after the 500 ms wait expires | |
 | Custom hotkey in hold and toggle modes on two keyboard layouts | |
 | One physical F-key hold across key repeat triggers at most one transition in hold and toggle modes | |
 | Hotkey conflict rejection, persistence, Full Keyboard Access, and VoiceOver checks for issue #34 | |
@@ -977,7 +1010,12 @@ dry run, use Accessibility Inspector to classify whether the two fields expose
 distinct focused AX controls, reuse an identity, or expose none; do not open
 the inspector during a scored dictation because it can change focus. An
 unavailable or reused control explains a window-only limitation but does not
-turn misdirected insertion into a pass.
+turn misdirected insertion into a pass. For candidates containing the browser
+paste fix, also try steady focus in a browser that exposes only a window or
+generic web area. Require clipboard-only recovery in that case. Compare with
+a browser text field that exposes a distinct AX text control and verify that
+steady focus allows one insertion. These are additional candidate checks;
+0.3.12 predates the fix.
 Do not switch back to the first tab before delivery, because that would not
 exercise the hazard. Keep only aggregate outcomes and generic field types,
 not tab titles, URLs, field contents, or transcripts. This tab check does not
@@ -1026,6 +1064,12 @@ phrase, absent text, or uncertain result fails this continuous-focus row even
 if switching windows later refreshes the remote clipboard. If the setup cannot
 keep the sharing window active for this check, mark the row **Blocked**, not
 **Pass**. Do not retain the displayed phrases or remote clipboard contents.
+
+For the Right Option toggle row, dictate a short phrase with steady focus.
+Release the stop key promptly and check for a single insertion. Repeat while
+holding it for at least one second after transcription reaches delivery.
+Release it, verify the field stays empty, and recover the complete text with
+physical Command-V. Mark timing you cannot establish **Not run**.
 
 For the held-modifier row, use a blank, non-submitting native text field and a
 modifier-bearing hotkey in hold and toggle modes. Keep an extra physical

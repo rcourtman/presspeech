@@ -3211,7 +3211,7 @@ class PresspeechApp:
         """Catch reserved hotkeys that may not show as asynchronously down."""
         return bool(self._held_paste_keys_in_hook())
 
-    def _wait_for_toggle_stop_modifier_release(self, toggle_stop_modifier_vks):
+    def _wait_for_toggle_stop_modifier_release(self, toggle_stop_modifier_vks, paste_target):
         """Wait in a bounded way for a toggle-stop modifier hotkey to lift."""
         def read_held_vks():
             return (
@@ -3222,12 +3222,15 @@ class PresspeechApp:
         outcome = keyboard_delivery.wait_for_toggle_stop_modifier_release(
             toggle_stop_modifier_vks,
             read_held_vks=read_held_vks,
-            should_continue=lambda: not getattr(self, "_exiting", False),
+            should_continue=lambda: (
+                not getattr(self, "_exiting", False)
+                and self._paste_target_still_focused(paste_target)
+            ),
         )
         if outcome == "released":
             self._log("toggle stop modifier released before paste")
         elif outcome == "timed-out":
-            self._log("toggle stop modifier still held after wait")
+            self._log("toggle stop modifier release deadline expired")
         return outcome
 
     def _paste(self, text, paste_target=PasteTarget("", 0), *,
@@ -3238,12 +3241,17 @@ class PresspeechApp:
                 not _requires_terminal_review(text, paste_target.process_name)):
             try:
                 wait_outcome = self._wait_for_toggle_stop_modifier_release(
-                    toggle_stop_modifier_vks)
+                    toggle_stop_modifier_vks, paste_target)
             except keyboard_delivery.ModifierStateError:
                 self._remember_undelivered_dictation(
                     text, "modifier-state-unavailable")
                 return False
-            if wait_outcome == "aborted" and getattr(self, "_exiting", False):
+            if wait_outcome == "aborted":
+                if not getattr(self, "_exiting", False):
+                    self._remember_undelivered_dictation(text, "focus-changed")
+                return False
+            if wait_outcome in ("timed-out", "unrelated"):
+                self._remember_undelivered_dictation(text, "modifier-held")
                 return False
         # Preserve the old clipboard if the hook already knows paste is unsafe.
         if self._paste_keys_held_in_hook():

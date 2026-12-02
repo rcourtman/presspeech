@@ -1926,7 +1926,8 @@ class HotkeyRegressionTests(unittest.TestCase):
         def advance(delta):
             now[0] += delta
 
-        with mock.patch.object(app.clipboard_delivery, "write_text") as copy, \
+        with mock.patch.object(instance, "_paste_target_still_focused", return_value=True), \
+                mock.patch.object(app.clipboard_delivery, "write_text") as copy, \
                 mock.patch.object(app.keyboard_delivery.time, "monotonic", side_effect=lambda: now[0]), \
                 mock.patch.object(app.keyboard_delivery.time, "sleep", side_effect=advance), \
                 mock.patch.object(
@@ -1940,6 +1941,25 @@ class HotkeyRegressionTests(unittest.TestCase):
         copy.assert_not_called()
         controller.assert_not_called()
         self.assertEqual(instance._undelivered_dictations, ["hello"])
+
+    def test_paste_keeps_recovery_decision_when_keys_and_focus_look_safe_again(self):
+        target = app.PasteTarget("notepad.exe", 1234, 41, 0x2000)
+        for outcome, reason in (("timed-out", "modifier-held"),
+                                ("unrelated", "modifier-held"),
+                                ("aborted", "focus-changed")):
+            with self.subTest(outcome=outcome):
+                instance = app.PresspeechApp.__new__(app.PresspeechApp)
+                instance._wait_for_toggle_stop_modifier_release = mock.Mock(return_value=outcome)
+                instance._remember_undelivered_dictation = mock.Mock()
+                with mock.patch.object(instance, "_paste_target_still_focused", return_value=True), \
+                        mock.patch.object(instance, "_paste_keys_held_in_hook", return_value=False), \
+                        mock.patch.object(app.clipboard_delivery, "write_text") as copy, \
+                        mock.patch.object(app.keyboard_delivery, "Controller") as controller:
+                    self.assertFalse(instance._paste(
+                        "hello", target, toggle_stop_modifier_vks={app.keyboard_delivery.VK_RMENU}))
+                instance._remember_undelivered_dictation.assert_called_once_with("hello", reason)
+                copy.assert_not_called()
+                controller.assert_not_called()
 
 
 class HotkeyListenerLifecycleTests(unittest.TestCase):

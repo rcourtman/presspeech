@@ -1,6 +1,6 @@
 # Presspeech product roadmap
 
-Last reviewed: 23 November 2026
+Last reviewed: 2 December 2026
 
 Presspeech is the small, private dictation tool: hold or toggle a key, speak,
 and put locally transcribed text into the app you were using. The roadmap
@@ -32,17 +32,13 @@ request status remains authoritative for individual changes.
 
 ## Now: qualify shipped text delivery
 
-macOS 0.3.11 and the Windows 0.1.13 prerelease are now published (both
-released 31 October 2026, following macOS 0.3.10 on 22 October, macOS 0.3.9 on
-26 September, and macOS 0.3.8 on 22 September 2026). The
-current priority is to qualify released text delivery in physical and
-target-app conditions that automated and packaged-app checks cannot simulate,
-not to add another layer of settings. As checked 23 November 2026, issues #33 and
-#36 remain closed, but their named rows in the
-[macOS release qualification](docs/manual-qa.md#macos-release-qualification)
-still have no recorded results. Issue closure and publication are not evidence
-that every target or input path passed; keep those native gates visible until
-their results are recorded.
+macOS 0.3.12 and the Windows 0.1.14 prerelease shipped on 23 November 2026.
+The [macOS qualification record](docs/manual-qa.md#macos-release-qualification)
+and [Windows qualification record](docs/manual-qa.md#windows-release-qualification)
+identify the published artifacts and the outstanding physical checks. Run the
+steady-focus, switched-target, clipboard recovery, and modifier-hotkey cases
+against each platform's release. The macOS checks associated with issues #33
+and #36 still need recorded native outcomes.
 
 - Qualify paste-target capture in representative native, browser, and
   Electron/Chromium apps. macOS 0.3.8 gets frontmost-process identity
@@ -75,7 +71,7 @@ their results are recorded.
   current source resolves synthetic Command-V through the active layout, but
   this still needs native release checks. Include a non-Latin input source as a
   separate case; a Dvorak pass alone does not qualify it.
-- Qualify the Windows 0.1.13 retained-dictation recovery and audio-device
+- Qualify the Windows 0.1.14 retained-dictation recovery and audio-device
   rescan on clean CPU and NVIDIA installations. A failed or uncertain delivery
   must keep reviewable text in process memory without silently replacing a
   newer clipboard value, and recording must wait for an explicit Copy or

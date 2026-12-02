@@ -7523,6 +7523,17 @@ func commandTerminalCopyOnlyOutcome(
     return copyOnly()
 }
 
+// Browsers declare the web schemes they handle in their application bundle.
+// An unreadable bundle cannot establish that window-only delivery is safe.
+private func requiresFocusedTextControl(bundleInfo: [String: Any]?) -> Bool {
+    guard let bundleInfo else { return true }
+    let urlTypes = bundleInfo["CFBundleURLTypes"] as? [[String: Any]] ?? []
+    return urlTypes.contains { type in
+        let schemes = type["CFBundleURLSchemes"] as? [String] ?? []
+        return schemes.contains { ["http", "https"].contains($0.lowercased()) }
+    }
+}
+
 enum DictationPasteTargetCaptureFailure: Error, Equatable {
     case frontmostApplicationUnavailable
     case invalidFrontmostProcessIdentifier
@@ -7531,6 +7542,7 @@ enum DictationPasteTargetCaptureFailure: Error, Equatable {
     case focusedWindowValueInvalid
     case focusedElementWindowUnavailable
     case focusedElementWindowMismatch
+    case focusedTextControlUnavailable
     case frontmostApplicationChanged
 
     var allowsFocusedElementWindowFallback: Bool {
@@ -7565,6 +7577,8 @@ enum DictationPasteTargetCaptureFailure: Error, Equatable {
             return "focused-window query returned an unexpected value"
         case .focusedElementWindowUnavailable:
             return "focused control's containing window is unavailable"
+        case .focusedTextControlUnavailable:
+            return "a distinct focused text control is required"
         case .focusedElementWindowMismatch:
             return "focused control belongs to another window"
         case .frontmostApplicationChanged:
@@ -7626,7 +7640,8 @@ func captureDictationPasteTarget(
     focusedWindowForProcess: (pid_t) -> Result<AXUIElement, DictationPasteTargetCaptureFailure>,
     focusedElementForProcess: (pid_t) -> AXUIElement? = { _ in nil },
     focusedWindowForElement: (AXUIElement) -> AXUIElement? = { _ in nil },
-    bundleIdentifierForProcess: (pid_t) -> String? = { _ in nil }
+    applicationInfo: (pid_t) -> (identifier: String?, requiresTextControl: Bool) = { _ in (nil, false) },
+    roleForElement: (AXUIElement) -> String? = { _ in nil }
 ) -> DictationPasteTargetCaptureResult {
     guard let processIdentifier = frontmostProcessIdentifier() else {
         return .unavailable(.frontmostApplicationUnavailable)
@@ -7667,17 +7682,21 @@ func captureDictationPasteTarget(
         focusedWindow = window
         focusedElement = element
     }
-    // Not every target (notably some Electron/Chromium views) publishes a
-    // focused control. The normal exact-window route remains available when
-    // it is absent; a published control must belong to that window.
-    let bundleIdentifier = bundleIdentifierForProcess(processIdentifier)
+    let app = applicationInfo(processIdentifier)
+    if app.requiresTextControl {
+        guard let focusedElement, !CFEqual(focusedElement, focusedWindow),
+              let role = roleForElement(focusedElement),
+              role == kAXTextFieldRole || role == kAXTextAreaRole else {
+            return .unavailable(.focusedTextControlUnavailable)
+        }
+    }
     guard frontmostProcessIdentifier() == processIdentifier else {
         return .unavailable(.frontmostApplicationChanged)
     }
     return .captured(DictationPasteTarget(processIdentifier: processIdentifier,
                                           focusedWindow: focusedWindow,
                                           focusedElement: focusedElement,
-                                          bundleIdentifier: bundleIdentifier))
+                                          bundleIdentifier: app.identifier))
 }
 
 @MainActor
@@ -7761,10 +7780,17 @@ private func currentDictationPasteTargetCapture(
             }
             return windowValue as! AXUIElement
         },
-        bundleIdentifierForProcess: { processIdentifier in
-            // Read only the captured process, not a title or window text;
-            // captureDictationPasteTarget checks frontmost PID again afterwards.
-            NSRunningApplication(processIdentifier: processIdentifier)?.bundleIdentifier
+        applicationInfo: { pid in
+            let app = NSRunningApplication(processIdentifier: pid)
+            let info = app?.bundleURL.flatMap { Bundle(url: $0)?.infoDictionary }
+            return (app?.bundleIdentifier, requiresFocusedTextControl(bundleInfo: info))
+        },
+        roleForElement: { element in
+            _ = AXUIElementSetMessagingTimeout(element, PASTE_TARGET_AX_TIMEOUT_SECONDS)
+            var role: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role) == .success
+            else { return nil }
+            return role as? String
         }
     )
 }
@@ -8090,6 +8116,13 @@ private enum ToggleStopModifierWaitOutcome: Equatable, Sendable {
     case unrelatedModifierHeld
     case timedOut(waitedSeconds: TimeInterval)
     case aborted
+
+    var allowsAutomaticInsertion: Bool {
+        switch self {
+        case .notNeeded, .released: return true
+        case .timedOut, .unrelatedModifierHeld, .aborted: return false
+        }
+    }
 }
 
 /// In toggle mode with a modifier hotkey (or modifier combination), the stop
@@ -8113,38 +8146,29 @@ private func waitForToggleStopModifierRelease(
 ) async -> ToggleStopModifierWaitOutcome {
     let expected = expectedToggleStopModifiers.intersection(SYNTHETIC_TEXT_DELIVERY_FORBIDDEN_MODIFIERS)
     guard !expected.isEmpty else { return .notNeeded }
-    guard shouldContinue() else { return .aborted }
-
-    switch toggleStopModifierWaitStatus(flags: currentFlags(),
-                                        expectedToggleStopModifiers: expected) {
-    case .clear:
-        return .notNeeded
-    case .unrelatedModifierHeld:
-        return .unrelatedModifierHeld
-    case .waitingForToggleStopRelease:
-        break
-    }
-
     let startedAt = now()
+    var firstPoll = true
     while true {
+        let status = toggleStopModifierWaitStatus(flags: currentFlags(),
+                                                  expectedToggleStopModifiers: expected)
+        // Once a wait has started, observe focus even on the poll that sees
+        // release. Both the AX lookup and the scheduler can consume the budget.
+        if !firstPoll || status == .waitingForToggleStopRelease {
+            guard shouldContinue() else { return .aborted }
+        }
         let elapsed = max(0, now() - startedAt)
         let remaining = maxWaitSeconds - elapsed
-        if remaining <= 0 {
-            return .timedOut(waitedSeconds: elapsed)
-        }
-        await sleep(min(pollIntervalSeconds, remaining))
-        guard shouldContinue() else { return .aborted }
-        let afterSleepElapsed = max(0, now() - startedAt)
-        switch toggleStopModifierWaitStatus(flags: currentFlags(),
-                                            expectedToggleStopModifiers: expected) {
+        guard remaining > 0 else { return .timedOut(waitedSeconds: elapsed) }
+        switch status {
         case .clear:
-            return .released(waitedSeconds: afterSleepElapsed)
+            return firstPoll ? .notNeeded : .released(waitedSeconds: elapsed)
         case .unrelatedModifierHeld:
             return .unrelatedModifierHeld
         case .waitingForToggleStopRelease:
-            if afterSleepElapsed >= maxWaitSeconds {
-                return .timedOut(waitedSeconds: afterSleepElapsed)
-            }
+            firstPoll = false
+            await sleep(min(pollIntervalSeconds, remaining))
+            let wakeElapsed = max(0, now() - startedAt)
+            guard wakeElapsed < maxWaitSeconds else { return .timedOut(waitedSeconds: wakeElapsed) }
         }
     }
 }
@@ -13108,28 +13132,23 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
                             deliveredText: completed.deliveredText,
                             capturedTargetBundleIdentifier: recordingPasteTarget?.bundleIdentifier
                         )
+                        var waitOutcome = ToggleStopModifierWaitOutcome.notNeeded
                         if deliveryPolicy.attemptAutomaticInsertion,
                            !deliveryPolicy.terminalReviewRequired,
                            !toggleStopModifiers.isEmpty,
-                           let expectedTarget = recordingPasteTarget,
-                           toggleStopModifierWaitStatus(
-                               flags: CGEventSource.flagsState(.hidSystemState),
-                               expectedToggleStopModifiers: toggleStopModifiers
-                           ) == .waitingForToggleStopRelease,
-                           dictationPasteTargetFocusMismatch(expectedTarget) == nil {
-                            let waitOutcome = await waitForToggleStopModifierRelease(
+                           let expectedTarget = recordingPasteTarget {
+                            waitOutcome = await waitForToggleStopModifierRelease(
                                 expectedToggleStopModifiers: toggleStopModifiers,
                                 shouldContinue: { [weak self] in
                                     guard let self, !self.isTerminating, !Task.isCancelled else { return false }
-                                    return NSWorkspace.shared.frontmostApplication?.processIdentifier
-                                        == expectedTarget.processIdentifier
+                                    return dictationPasteTargetStillFocused(expectedTarget)
                                 }
                             )
                             switch waitOutcome {
                             case .released(let waitedSeconds):
                                 log("toggle stop modifier released after \(String(format: "%.3f", waitedSeconds)) s")
                             case .timedOut(let waitedSeconds):
-                                log("toggle stop modifier still held after \(String(format: "%.3f", waitedSeconds)) s")
+                                log("toggle stop modifier release deadline expired after \(String(format: "%.3f", waitedSeconds)) s")
                             case .notNeeded, .unrelatedModifierHeld, .aborted:
                                 break
                             }
@@ -13150,7 +13169,7 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
                         if !isTerminating {
                             let insertionOutcome: TextInsertionOutcome
                             var copyOnlyReason: TextInsertionCopyOnlyReason?
-                            if deliveryPolicy.attemptAutomaticInsertion,
+                            if deliveryPolicy.attemptAutomaticInsertion, waitOutcome.allowsAutomaticInsertion,
                                let expectedTarget = recordingPasteTarget {
                                 insertionOutcome = TextInserter.insert(
                                     completed.deliveredText,
@@ -13172,6 +13191,8 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
                             case .copiedWithoutPasting:
                                 if permissionInterruptionObserved {
                                     log("paste skipped; permission interrupted before delivery; transcript copied")
+                                } else if !waitOutcome.allowsAutomaticInsertion {
+                                    log("paste skipped after toggle stop wait; transcript copied")
                                 } else if recordingPasteTarget == nil {
                                     log("paste skipped; target unavailable at recording start; transcript copied")
                                 } else {
@@ -20117,8 +20138,8 @@ private enum PresspeechSelfTest {
                 focusedWindowForElement: { element in
                     CFEqual(element, firstField) ? firstWindow : nil
                 },
-                bundleIdentifierForProcess: { pid in
-                    pid == 700 ? "com.apple.Terminal" : nil
+                applicationInfo: { pid in
+                    (pid == 700 ? "com.apple.Terminal" : nil, false)
                 }
             )
             guard case .captured(let capture) = captureResult else {
@@ -20177,6 +20198,39 @@ private enum PresspeechSelfTest {
                 processIdentifier: 700, focusedWindow: firstWindow,
                 focusedElement: otherField)), equals: true,
                        "an unavailable starting field must preserve the established window-only route")
+            let browserInfo = ["CFBundleURLTypes": [["CFBundleURLSchemes": ["HTTPS"]]]]
+            try expect(requiresFocusedTextControl(bundleInfo: browserInfo), equals: true,
+                       "web handlers must require a focused text control")
+            try expect(requiresFocusedTextControl(bundleInfo: nil), equals: true,
+                       "unreadable application metadata must fail closed")
+            try expect(requiresFocusedTextControl(bundleInfo: [
+                "CFBundleURLTypes": [["CFBundleURLSchemes": ["mailto"]]]
+            ]), equals: false, "other URL handlers should keep native window capture")
+
+            @MainActor func browserCapture(_ element: AXUIElement?, role: String?) -> DictationPasteTargetCaptureResult {
+                captureDictationPasteTarget(
+                    frontmostProcessIdentifier: { 700 },
+                    focusedWindowForProcess: { _ in .success(firstWindow) },
+                    focusedElementForProcess: { _ in element },
+                    focusedWindowForElement: { _ in firstWindow },
+                    applicationInfo: { _ in ("test.browser", requiresFocusedTextControl(bundleInfo: browserInfo)) },
+                    roleForElement: { _ in role })
+            }
+            for (element, role) in [(nil, nil), (firstWindow, kAXTextFieldRole),
+                                    (firstField, nil), (firstField, "AXWebArea")] as [(AXUIElement?, String?)] {
+                guard case .unavailable(.focusedTextControlUnavailable) = browserCapture(element, role: role) else {
+                    throw SelfTestFailure.failed("missing or generic browser focus must require manual paste")
+                }
+            }
+            guard case .captured(let original) = browserCapture(firstField, role: kAXTextFieldRole),
+                  case .captured(let steady) = browserCapture(firstField, role: kAXTextFieldRole),
+                  case .captured(let otherTab) = browserCapture(otherField, role: kAXTextAreaRole) else {
+                throw SelfTestFailure.failed("browser text controls should support automatic paste")
+            }
+            try expect(dictationPasteTargetMatches(original, steady), equals: true,
+                       "steady browser field should stay eligible for insertion")
+            try expect(dictationPasteTargetMatches(original, otherTab), equals: false,
+                       "a different tab's field in the same window must recover")
             var queriedElementWindowOnNormalPath = false
             let normalPath = captureDictationPasteTarget(
                 frontmostProcessIdentifier: { 700 },
@@ -29042,6 +29096,24 @@ private enum PresspeechSelfTest {
         } else {
             throw SelfTestFailure.failed("expected .timedOut when modifier stays held, got \(timeoutProbe.outcome)")
         }
+
+        for wake in [0.5, 0.8] {
+            let outcome = try runMainActorAsync {
+                var elapsed = 0.0
+                return await waitForToggleStopModifierRelease(
+                    expectedToggleStopModifiers: .maskAlternate,
+                    currentFlags: { elapsed == 0 ? .maskAlternate : [] },
+                    now: { elapsed }, sleep: { _ in elapsed = wake })
+            }
+            try expect(outcome, equals: .timedOut(waitedSeconds: wake),
+                       "a clear sample at or beyond the deadline cannot establish timely release")
+            try expect(outcome.allowsAutomaticInsertion, equals: false,
+                       "a timed-out dictation must stay copy-only after the key lifts")
+        }
+        try expect(ToggleStopModifierWaitOutcome.unrelatedModifierHeld.allowsAutomaticInsertion,
+                   equals: false, "an observed unrelated modifier must keep delivery copy-only")
+        try expect(ToggleStopModifierWaitOutcome.aborted.allowsAutomaticInsertion,
+                   equals: false, "an interrupted wait must keep delivery copy-only")
 
         // 7. Unrelated modifier held immediately or pressed mid-wait stops waiting immediately.
         let immediateUnrelatedProbe = try runMainActorAsync {

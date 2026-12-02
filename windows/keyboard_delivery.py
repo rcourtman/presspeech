@@ -210,31 +210,24 @@ def wait_for_toggle_stop_modifier_release(
     expected = frozenset(expected_vks) & frozenset(_MODIFIER_KEYS)
     if not expected:
         return "not-needed"
-    if should_continue is not None and not should_continue():
-        return "aborted"
-    status = toggle_stop_modifier_wait_status(read_held_vks(), expected)
-    if status == "clear":
-        return "not-needed"
-    if status == "unrelated":
-        return "unrelated"
-
     clock = time.monotonic if monotonic is None else monotonic
     sleeper = time.sleep if sleep is None else sleep
     started = clock()
+    first_poll = True
     while True:
-        elapsed = max(0.0, clock() - started)
-        remaining = max_wait_sec - elapsed
-        if remaining <= 0.0:
-            return "timed-out"
-        sleeper(min(poll_sec, remaining))
         if should_continue is not None and not should_continue():
             return "aborted"
         status = toggle_stop_modifier_wait_status(read_held_vks(), expected)
+        remaining = max_wait_sec - max(0.0, clock() - started)
+        if remaining <= 0.0:
+            return "timed-out"
         if status == "clear":
-            return "released"
+            return "not-needed" if first_poll else "released"
         if status == "unrelated":
             return "unrelated"
-        if max(0.0, clock() - started) >= max_wait_sec:
+        first_poll = False
+        sleeper(min(poll_sec, remaining))
+        if clock() - started >= max_wait_sec:
             return "timed-out"
 
 

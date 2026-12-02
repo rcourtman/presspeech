@@ -505,6 +505,21 @@ class ToggleStopModifierWaitTests(unittest.TestCase):
         self.assertAlmostEqual(now[0] - 20.0, 0.05, places=6)
         self.assertEqual(len(sleeps), 3)
 
+    def test_clear_sample_at_deadline_or_after_delayed_poll_times_out(self):
+        expected = delivery.toggle_stop_modifier_vks("right alt")
+        for wake in (0.5, 0.8):
+            with self.subTest(wake=wake):
+                now = 0.0
+
+                def sleep(_):
+                    nonlocal now
+                    now = wake
+
+                outcome = delivery.wait_for_toggle_stop_modifier_release(
+                    expected, read_held_vks=lambda: expected if now == 0 else frozenset(),
+                    monotonic=lambda: now, sleep=sleep)
+                self.assertEqual(outcome, "timed-out")
+
     def test_wait_aborts_when_should_continue_returns_false(self):
         expected = delivery.toggle_stop_modifier_vks("right alt")
         now = [30.0]
