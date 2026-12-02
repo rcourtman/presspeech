@@ -1,10 +1,10 @@
 {
   "last_updated": "2026-12-02",
   "model_cache_size": "~600 MB",
-  "release_zip_bytes": 11260857,
-  "release_zip_sha256": "ed00b6494851446516e393456c980061174c7b53add62c029669a2ccdc575a17",
+  "release_zip_bytes": 11294266,
+  "release_zip_sha256": "ae46fdee79a9bb46effea29690b4567be0bace6dc022f70431b6e7a4cfa4e6a7",
   "release_zip_size": "11 MB",
   "schema": 1,
-  "version": "0.3.12",
+  "version": "0.3.13",
   "windows_version": "0.1.15"
 }

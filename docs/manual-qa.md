@@ -822,6 +822,35 @@ keyboard access testing in addition to assistive-technology testing.
 
 ## macOS Release Qualification
 
+**macOS 0.3.13 packaged checks, 2 December 2026.** Tested the app extracted
+from the notarised release archive on an Apple M4 running macOS 27.2.1
+(26B131), with an existing profile and model cache. The archive was built from
+`cdcb867b892e3df4f6223db19015e3b19dfa8850` with the 0.3.13 version bump.
+`Presspeech.zip` is 11,294,266 bytes. SHA-256:
+`ae46fdee79a9bb46effea29690b4567be0bace6dc022f70431b6e7a4cfa4e6a7`.
+Strict Developer ID verification, Gatekeeper assessment and staple validation
+passed. The intervening Windows channel commit changed no macOS build input.
+
+The production app captured synthesized speech through BlackHole 2ch and
+decoded it locally. Quartz posted side-specific Right Option events in toggle
+mode. The previous-clipboard option was off. Tests checked the full phrase and
+its insertion count in disposable documents. A recovery counted only after a
+deliberate Command-V put the complete phrase in the intended field.
+
+| Target or action | Observed result |
+| --- | --- |
+| TextEdit 1.21, steady focus | 10/10 consecutive dictations pasted automatically exactly once. |
+| TextEdit, held toggle stop | The posted Right Option was still down in HID modifier state after 750 ms. The field stayed unchanged through release, and manual paste recovered the complete phrase once. |
+| Chrome 158.0.8127.107, default accessibility, steady field | 0/10 automatic insertions and 10/10 complete manual recoveries. |
+| Chrome, changed focus | Three same-window tab switches and three separate-window switches left both fields unchanged before recovery. All six manual pastes succeeded. |
+| Chrome, renderer accessibility explicitly enabled | One steady-field dictation pasted automatically once. Switching tabs left both fields unchanged and manual paste recovered the new phrase. |
+| Visual Studio Code 1.149.0, Electron, extensions disabled | 10/10 consecutive steady-field dictations pasted automatically once. Three switches between windows of the same process left both editors unchanged, and all three manual pastes succeeded. |
+
+Physical key actuation, a physical microphone, alternate keyboard layouts,
+slow-target clipboard restoration, Secure Input and remote-client delivery
+remain manual checks. The packaged results above cover posted keys, virtual
+audio and local targets only.
+
 **Published artifact checked 2 December 2026.**
 [macOS 0.3.12](https://github.com/rcourtman/presspeech/releases/tag/v0.3.12),
 commit `6a8bd8db49a2e969432f6a28c2790dce8cbd54c4`,

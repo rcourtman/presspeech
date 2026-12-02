@@ -14,6 +14,18 @@ Also on the web: <https://rcourtman.github.io/presspeech/changelog.html>
 
 ## macOS
 
+<a id="macos-0.3.13"></a>
+
+### macOS 0.3.13 (2026-12-02)
+
+[GitHub release](https://github.com/rcourtman/presspeech/releases/tag/v0.3.13)
+
+The [full release notes](https://github.com/rcourtman/presspeech/releases/tag/v0.3.13) begin with a notice to read before opening this build.
+
+Browser dictation now requires the original window and a matching focused text field before Presspeech inserts your words. If the browser exposes only a window or a generic page, Presspeech copies the transcript for manual paste. Select the intended field and press Command-V. In tests with Chrome 158 and its default settings, even a steady text field needed manual paste.
+
+When you stop a recording with a modifier hotkey in toggle mode, Presspeech waits up to 500 ms for the key to lift. Once that wait expires, the dictation stays on the manual recovery path even if the key comes up a moment later. This update also includes FluidAudio 0.18.5.
+
 <a id="macos-0.3.12"></a>
 
 ### macOS 0.3.12 (2026-11-23)
