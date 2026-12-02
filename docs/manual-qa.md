@@ -179,6 +179,17 @@ Attested SHA-256: `ee7891e5d71168f352ef94c8de656b074901b9e43ac410883277c39d25a51
 | Toggle deadline in the tagged source (simulated clock) | Fail — with release at 700 ms and the next poll at 800 ms, the helper accepted the release past its 500 ms deadline. |
 | Physical modifier hotkey, delivery into target apps, microphone, GPU and sleep/resume | Not run in this review. Clean CPU and NVIDIA end-to-end qualification remains open. |
 
+**Post-release candidate checks, 2 December 2026.** Source commit
+`d4b593c5b3e57e6a7a8f6a84abf6e4bad903c687`. The
+[native Windows CI run](https://github.com/rcourtman/presspeech/actions/runs/46987561622)
+ran 1,087 tests with one skip.
+
+| Candidate check | Result |
+| --- | --- |
+| Toggle stop with prompt release, a poll at or after 500 ms, or a recovery decision followed by clear keys | Pass with simulated input and timing. The late poll timed out, and the delivery tests retained the transcript without sending a shortcut or replacing the clipboard. |
+| Changed browser target and clipboard ownership | Pass for the simulated target changes. Separate native Win32 clipboard tests passed for Unicode and privacy markers surviving owner cleanup and for clearing a rejected partial write. |
+| Physical Right Alt, Notepad, Chromium fields and tabs, Electron and remote targets | Not run. An interactive Windows desktop was unavailable for this check. The required physical-input and target-app matrix below remains open. |
+
 Record enough context to make each result reproducible:
 
 - candidate version and commit; installer filename, byte size, and SHA-256;
@@ -823,6 +834,34 @@ SHA-256: `ed00b6494851446516e393456c980061174c7b53add62c029669a2ccdc575a17`.
 | Immutable release attestation, downloaded archive checksum and bundle version | Pass — the archive matched the published checksum and contained version 0.3.12. |
 | Developer ID signature, Gatekeeper assessment and staple | Pass — strict deep signature verification, execute assessment and ticket validation succeeded on the extracted app. |
 | Physical modifier hotkey, same-window browser tabs, Electron delivery, clipboard recovery, microphone and sleep/wake | Not run in this review. Physical target-app qualification remains open. |
+
+**Post-release candidate checks, 2 December 2026.** Source commit
+`d4b593c5b3e57e6a7a8f6a84abf6e4bad903c687`, Apple silicon, macOS 27.2.1
+(26B131). The debug build passed the `hotkey`, `paste`,
+`native-interaction-policy`, and `all` self-tests.
+
+| Candidate check | Result |
+| --- | --- |
+| Modifier release and browser focus decisions | Pass with model-free fixtures, including the 500 ms and delayed-poll boundaries, missing or generic browser focus, a steady field and a changed field. |
+| Chrome 158.0.8127.107, default renderer accessibility, steady textarea | Pass for the recovery decision in 3/3 trials. Chrome gave the field DOM focus but Presspeech could not identify a distinct AX text control. Automatic insertion was unavailable. |
+| Same Chrome build with renderer accessibility forced on for comparison | Pass for the target decision in 3/3 trials each. The steady textarea matched; a second textarea and the corresponding textarea in another same-title tab each gave a different control in the same window. A focused button was rejected. |
+| Native Quartz hotkey fixture | Pass — recorder capture, hold/repeat, exact-modifier suppression, ordinary typing passthrough, toggle start/stop, readiness rejection and Escape cancellation. Used synthetic events through the production tap. |
+| Native Command-V and clipboard recovery in fixture-owned AppKit text views | Pass — the intended field consumed the marker, explicit restore worked, and a newer copy survived a stale restore request. Switching to a different window or a different field in the same window left the marker for manual recovery and sent no paste to the new target. |
+| Physical Right Option, target-app insertion and manual paste recovery | Not run. Use the packaged candidate and disposable fields for the physical checks below, including TextEdit, browser tabs, Electron, and remote targets. |
+
+The [native input fixture](native-interaction-qa.md) initially stopped at its
+focus guard. After the installed app was quit, the fixture needed to wait for
+AppKit to report its own key window as well as foreground process ownership
+during startup. With that test-only adjustment it completed with
+`PASS native-interactions`. The hotkey and paste implementations tested were
+from the source commit above.
+
+The Chrome probe used a disposable profile and two identical local pages. It
+compiled the candidate's target capture and comparison functions unchanged,
+verified the foreground browser PID, and sampled real macOS Accessibility
+controls after moving DOM focus or activating the other tab. The probe posted
+no key events and wrote no clipboard data. Score actual insertion and manual
+recovery separately on a packaged candidate.
 
 Qualify the notarised candidate archive, not a locally rebuilt substitute.
 Record enough context to make each result reproducible:

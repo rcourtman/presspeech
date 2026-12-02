@@ -18635,7 +18635,7 @@ private final class NativeInteractionFixture {
     }
 
     private func check() throws {
-        try require(safety(), abortReason ?? "native safety guard")
+        guard safety() else { throw SelfTestFailure.failed(abortReason ?? "native safety guard") }
     }
 
     private func pump() {
@@ -18889,8 +18889,11 @@ private final class NativeInteractionFixture {
         windows[0].makeFirstResponder(editors[0])
         app.activate(ignoringOtherApps: true)
         let activationDeadline = Date().addingTimeInterval(2)
-        while NSWorkspace.shared.frontmostApplication?.processIdentifier != owner,
-              Date() < activationDeadline { pump() }
+        // Activation and AppKit key-window updates can arrive on different
+        // run-loop turns. No event taps or clipboard writes exist at this point.
+        while Date() < activationDeadline, abortReason == nil,
+              NSWorkspace.shared.frontmostApplication?.processIdentifier != owner
+                  || app.keyWindow !== expectedWindow { pump() }
         try check()
         try require(currentCommandVPasteKeyResolution() == .virtualKey(pasteKey)
                     && NativeInteractionPolicy.postedKeysAreDisjoint(
