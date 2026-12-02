@@ -69,8 +69,8 @@ function Get-PresspeechReleaseDisposition(
             $release.immutable -isnot [bool]) {
         throw "GitHub returned invalid release state metadata"
     }
-    if (-not $release.prerelease) {
-        throw "Existing $ReleaseTag release is not a Windows prerelease"
+    if ($release.prerelease) {
+        throw "Existing $ReleaseTag release is not a stable Windows release"
     }
 
     if ($release.body -isnot [string]) {
@@ -227,7 +227,7 @@ if ($SelfTest) {
             name = "Presspeech for Windows $version"
             target_commitish = $approved
             draft = $true
-            prerelease = $true
+            prerelease = $false
             immutable = $false
             assets = @()
             body = "Approved notes.`r`n`r`nExact release details.`r`n"
@@ -300,7 +300,7 @@ if ($SelfTest) {
             @{ Property = "tag_name"; Value = "windows-v1.2.4"; Message = "Existing * does not match*" },
             @{ Property = "name"; Value = "Unexpected"; Message = "Existing * does not match*" },
             @{ Property = "target_commitish"; Value = ("b" * 40); Message = "Existing * does not match*" },
-            @{ Property = "prerelease"; Value = $false; Message = "Existing * is not a Windows prerelease" },
+            @{ Property = "prerelease"; Value = $true; Message = "Existing * is not a stable Windows release" },
             @{ Property = "draft"; Value = "false"; Message = "GitHub returned invalid release state metadata" },
             @{ Property = "immutable"; Value = "true"; Message = "GitHub returned invalid release state metadata" }
         )) {

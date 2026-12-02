@@ -56,7 +56,7 @@ After that decision, the macOS Homebrew command is:
 brew install --cask rcourtman/presspeech/presspeech
 ```
 
-The Windows tray app is distributed as a prerelease installer. Fresh systems
+The Windows tray app is distributed as a release installer. Fresh systems
 use multilingual Parakeet TDT v3 with usable NVIDIA CUDA or English-only
 Whisper base.en without usable CUDA; other local models remain selectable.
 Current Windows language and hardware requirements, checksum verification, and

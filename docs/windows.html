@@ -15,11 +15,11 @@
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1280">
     <meta property="og:image:height" content="640">
-    <meta property="og:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows prerelease.">
+    <meta property="og:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows release.">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://raw.githubusercontent.com/rcourtman/presspeech/main/icon/social-preview.png">
-    <meta name="twitter:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows prerelease.">
+    <meta name="twitter:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows release.">
     <link rel="stylesheet" href="styles.css">
     <script src="site-navigation.js" defer></script>
     <script type="application/ld+json">
@@ -82,10 +82,10 @@
 
     <main id="main-content">
       <div class="wrap page-title">
-        <span class="section-eyebrow">Windows prerelease</span>
+        <span class="section-eyebrow">Windows release</span>
         <h1>Private dictation on your Windows PC</h1>
         <p>Hold Right Alt or choose Press to toggle, speak, and release. Presspeech transcribes locally on your PC, verifies the original destination before automatic paste, and opens Delivery Recovery if the target cannot be confirmed. No account or cloud transcription.</p>
-        <p class="quiet" data-release-status>Current published Windows prerelease: 0.1.15. Install metadata updated <time datetime="2026-12-02">2 December 2026</time>.</p>
+        <p class="quiet" data-release-status>Current published Windows release: 0.1.15. Install metadata updated <time datetime="2026-12-02">2 December 2026</time>.</p>
         <div class="actions">
           <a class="button" href="#download-verify-run">Download and verify 0.1.15</a>
           <a class="button secondary" href="https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.15">Release notes and checksum</a>
@@ -96,7 +96,9 @@
           <p><strong>Model download and privacy (Windows 0.1.15):</strong> Setup asks before downloading missing first-run speech models and offers <strong>Set Up Later</strong>. Bundled Hub telemetry and account-token authentication are disabled before imports, <code>hf-xet</code> is bypassed, and every inference file is rehashed against pinned SHA-256 digests before loading. Windows 0.1.15 uses pinned <code>huggingface-hub</code> 2.5.0 with <code>httpx2</code> 2.17.0 and default <code>trust_env=True</code>, so configured <code>HTTP_PROXY</code>, <code>HTTPS_PROXY</code>, <code>ALL_PROXY</code>, <code>NO_PROXY</code>, <code>SSL_CERT_FILE</code>, and <code>SSL_CERT_DIR</code> settings still apply. Review the trust of any TLS-inspecting HTTPS proxy before downloading. Dictation audio and transcripts are never sent. See the <a href="privacy.html#network-calls">version-specific network inventory</a>.</p>
         </div>
         <div class="note warn">
-          <p><strong>This prerelease is not code-signed.</strong> Windows may show <strong>Unknown publisher</strong>, and managed PCs or Windows 11 Smart App Control may block it. <a href="https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions">Microsoft documents that Smart App Control has no per-app exception</a>. Verify the SHA-256 checksum from this repository before running the installer, and never bypass a policy block.</p>
+          <p><strong>Upgrading from 0.1.14 or earlier?</strong> Download and verify the installer below, then install over your existing copy. Earlier versions check only for prereleases. Version 0.1.15 and later check for stable Windows releases.</p>
+          <p>The physical Right Alt hotkey, live microphone dictation into Notepad, NVIDIA decoding and sleep/resume still need testing on Windows hardware.</p>
+          <p><strong>This release is not code-signed.</strong> Windows may show <strong>Unknown publisher</strong>, and managed PCs or Windows 11 Smart App Control may block it. <a href="https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions">Microsoft documents that Smart App Control has no per-app exception</a>. Verify the SHA-256 checksum from this repository before running the installer, and never bypass a policy block.</p>
         </div>
         <details class="disclosure">
           <summary>Historical notice for Windows 0.1.12</summary>
@@ -172,14 +174,16 @@ if ($LASTEXITCODE -ne 0) { throw 'Installer attestation failed; do not run the i
         <div class="wrap">
           <span class="section-eyebrow">For shell-capable assistants</span>
           <h2>Install with a guarded prompt</h2>
-          <p>This prompt pins the current Windows prerelease, checks architecture, verifies the published SHA-256, and asks before launching the installer. It stops rather than bypassing Smart App Control, SmartScreen, or managed policy.</p>
+          <p>This prompt pins the current Windows release, checks architecture, verifies the published SHA-256, and asks before launching the installer. It stops rather than bypassing Smart App Control, SmartScreen, or managed policy.</p>
           <details class="prompt-details">
             <summary>Show the Windows install prompt</summary>
             <pre><code>Install Presspeech from https://github.com/rcourtman/presspeech on this Windows PC.
 
 Before installing or launching Windows 0.1.13, explain that model downloads use the network: account-token authentication and bundled Hub telemetry are disabled, while configured proxy and CA settings still apply. Review the trust of a TLS-inspecting proxy before any download. Dictation audio and transcripts are not sent in model requests. Setup asks before downloading either missing first-run default model and offers Set Up Later; a complete cached model can load without another request. The final installer Launch Presspeech option starts checked. Clear it if the user wants to wait. Do not inspect or display token values or change credential settings. For an existing 0.1.12 installation, review its historical token-safety guidance before another download. See https://rcourtman.github.io/presspeech/privacy.html#network-calls.
 
-Use only the published Windows prerelease selected by Presspeech's deployed metadata and version-pinned install guide:
+For an upgrade from 0.1.14 or earlier, use the installer below. The older updater only offers prereleases.
+
+Use only the published Windows release selected by Presspeech's deployed metadata and version-pinned install guide:
   https://rcourtman.github.io/presspeech/windows.html#download-verify-run
 
 The source branch can contain a newer unreleased candidate, so do not infer a download version from windows/config.py, release notes, or other files on main. The deployed metadata stays on a version whose installer and checksum are both public. The installer is not code-signed. Explain that before downloading; SHA-256 verification confirms that the file matches the asset published in this repository, but it is not a publisher signature.
@@ -242,9 +246,9 @@ Do not automate a security-warning choice. If Microsoft Defender SmartScreen off
 
 After the user completes the installer, launch Presspeech from the Start Menu only after explicit confirmation. If the user chose to wait, leave the app unopened and clear the final Launch Presspeech checkbox. Downloading the installer and checksum from GitHub does not make a model request; uncheck the installer's final "Launch Presspeech" option when waiting, and make sure the installer's final "Launch Presspeech" option was unchecked. In Windows 0.1.13, review the selected model and download size in Setup, then choose the offered download or Set Up Later. A complete cached model loads without a network request. Check Microphone explicitly opens the selected input for a short local level test; changing the selection alone does not start capture. Samples are discarded, not saved or sent. Before choosing Finish Setup, Set Up Later, or closing Setup, review startup: Start Presspeech with Windows is off for a new profile; retain existing saved choices and ask before enabling it. Hold to talk and Press to toggle are both in Setup. If the user chooses Set Up Later, leave setup incomplete. Finish Setup requires a ready model and global listener; microphone readiness is advisory. Right Alt is the default; choose F8 or another available key if Right Alt acts as AltGr. Use Try Dictation for the first in-app test with harmless words, explain that its scratchpad can use the system clipboard, and check the complete result before trying another app. Do not ask for a star, review, or endorsement.
 
-A successful Try Dictation scratchpad test proves only the in-app path, not automatic paste into another app. Do not use a production field, live chat, form that can submit, or command shell as a first target. If the user asks to try another app, follow https://rcourtman.github.io/presspeech/getting-started.html#first-app with harmless words in a blank, disposable field. Count an automatic-paste pass only when the complete text appears once with no recovery notice. For Windows 0.1.13, a copied notice is manual recovery, not a paste pass: inspect the intended field first, then verify the clipboard still holds the complete transcript before manual paste; a later copy may have replaced it. Do not retry blindly. Use https://rcourtman.github.io/presspeech/app-compatibility.html before relying on repeated delivery to a specific app.
+A successful Try Dictation scratchpad test proves only the in-app path, not automatic paste into another app. Do not use a production field, live chat, form that can submit, or command shell as a first target. If the user asks to try another app, follow https://rcourtman.github.io/presspeech/getting-started.html#first-app with harmless words in a blank, disposable field. Count an automatic-paste pass only when the complete text appears once with no recovery notice. When Delivery Recovery opens, inspect the destination, then choose Copy before pasting. On Windows, a copied notice is manual recovery, not a paste pass: inspect the intended field first, then verify the clipboard still holds the complete transcript before manual paste; a later copy may have replaced it. Do not retry blindly. Use https://rcourtman.github.io/presspeech/app-compatibility.html before relying on repeated delivery to a specific app.
 
-Native qualification limits: Windows remains a prerelease. Physical microphone/input, GPU, target-app and hardware power-loss testing remain deferred; hosted checks do not establish those paths.
+Native qualification limits: Windows 0.1.15 is an unsigned stable release. Physical microphone/input, GPU, target-app and hardware power-loss testing remain deferred; hosted checks do not establish those paths.
 </code></pre>
           </details>
           <p>For plain text, or to install on a Mac instead, use the <a href="install/agents.md">cross-platform assistant prompts</a>.</p>
@@ -328,7 +332,7 @@ Native qualification limits: Windows remains a prerelease. Physical microphone/i
 
     <footer class="site-footer">
       <div class="wrap">
-        <span>Windows prerelease install guide for Presspeech.</span>
+        <span>Windows release install guide for Presspeech.</span>
         <span><a href="./">Home</a> · <a href="install.html">macOS</a> · <a href="privacy.html">Privacy</a> · <a href="changelog.html#windows">Changelog</a> · <a href="https://github.com/rcourtman/presspeech/tree/main/windows">Source</a></span>
       </div>
     </footer>

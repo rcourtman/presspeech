@@ -161,7 +161,9 @@ jobs:
           atomic_create = %r{
             gh\s+release\s+create\s+\$tag\s+`\s*
             \$installer\s+`\s*
-            "\$installer\.sha256"\s+`
+            "\$installer\.sha256"\s+`\s*
+            --target\s+\$env:PRESSPEECH_RELEASE_EXPECTED_SHA\s+`\s*
+            --prerelease=false\s+--latest=false\s+`
           }x
 
           unless workflow.match?(atomic_create)
@@ -185,7 +187,7 @@ jobs:
             \.\\windows\\validate-release-tag\.ps1\s+`\s*
             -Tag\s+\$tag\s+`\s*
             -ExpectedSha\s+\$env:PRESSPEECH_RELEASE_EXPECTED_SHA\s*
-            gh\s+release\s+edit\s+\$tag\s+--draft=false\s+--prerelease
+            gh\s+release\s+edit\s+\$tag\s+--draft=false\s+--prerelease=false\s+--latest=false
           }mx
           unless workflow.match?(guarded_draft_publish)
             abort "Resumed Windows drafts must revalidate the tag immediately before publication"

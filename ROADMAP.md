@@ -349,11 +349,11 @@ the restriction by soliciting transcripts, diagnostics, or reports on unrelated
 public services. Reassess the community signal after the project has a working,
 privacy-safe intake path.
 
-## Next: earn a stable Windows release
+## Windows signing and native qualification
 
-The Windows build remains a prerelease with an unsigned installer. The next
-product milestone is not feature parity with macOS; it is a trustworthy,
-repeatable install-to-first-dictation path on supported Windows hardware.
+Windows 0.1.15 moves to the stable channel with an unsigned installer.
+Signing and a repeatable install-to-first-dictation test on supported Windows
+hardware remain open.
 
 - Pursue code signing rather than teaching users to bypass managed security
   policy. Microsoft's [current Smart App Control guidance](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions)
@@ -372,8 +372,8 @@ repeatable install-to-first-dictation path on supported Windows hardware.
 - Exercise CPU and supported NVIDIA paths on clean Windows installations,
   including first model preparation, microphone selection, hotkey conflicts,
   sleep/resume, and insertion into common app classes.
-- Promote Windows from prerelease only when those native checks are repeatable
-  and support documentation matches the shipped installer. Record the exact
+- Complete the native checks before claiming hardware qualification and keep
+  support documentation aligned with the shipped installer. Record the exact
   artifact and coverage in the
   [Windows release qualification](docs/manual-qa.md#windows-release-qualification)
   rather than treating portable tests as native evidence.

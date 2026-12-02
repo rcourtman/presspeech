@@ -1101,7 +1101,13 @@ rm -f ~/Library/LaunchAgents/com.local.presspeech.plist
 
 Stopping a recording with a modifier hotkey such as Right Alt now enforces the 500 ms release deadline. If the key is still held or its release is first observed after the deadline, Presspeech keeps the dictation in Delivery Recovery and preserves your previous clipboard. Releasing the key later cannot trigger a delayed paste. Use Copy or Discard after checking the intended field.
 
-This prerelease also updates the bundled speech runtime dependencies, including Transformers 5.25.0, Hugging Face Hub 2.5.0 and httpx2 2.17.0.
+Windows 0.1.15 is the first stable Windows release. The installer is unsigned. Windows may show Unknown publisher, and managed policy or Smart App Control may block installation. Verify the SHA-256 and respect any policy block.
+
+If you use 0.1.14 or earlier, download and verify the installer from the [Windows install guide](https://rcourtman.github.io/presspeech/windows.html#download-verify-run), then install over your existing copy. Older updaters only offer prereleases. Starting with 0.1.15 the updater checks for stable Windows releases.
+
+Physical Right Alt timing, live microphone dictation into Notepad, NVIDIA decoding and sleep/resume still need testing on Windows hardware.
+
+This release also updates the bundled speech runtime dependencies, including Transformers 5.25.0, Hugging Face Hub 2.5.0 and httpx2 2.17.0.
 
 <a id="windows-0.1.14"></a>
 

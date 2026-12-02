@@ -29,7 +29,7 @@ SOCIAL_IMAGE_URL = (
 )
 SOCIAL_IMAGE_ALT = (
     "Presspeech microphone logo: private local dictation for Mac and Windows; "
-    "macOS release and Windows prerelease."
+    "macOS release and Windows release."
 )
 SOCIAL_SOURCES = ("icon/social-preview.svg", "icon/make-icons.sh")
 SOCIAL_OUTPUTS = ("icon/social-preview.png",)

@@ -93,8 +93,8 @@ When you open the app, Setup Checklist covers the ~500–600 MB speech model and
 the Microphone, Accessibility, and Input Monitoring permissions
 ([why each is needed](https://rcourtman.github.io/presspeech/install.html#permissions)).
 
-**Windows** — Prerelease, unsigned installer, x64.
-[Verify and install the Windows prerelease](https://rcourtman.github.io/presspeech/windows.html#download-verify-run).
+**Windows** — Stable, unsigned installer, x64.
+[Verify and install the Windows release](https://rcourtman.github.io/presspeech/windows.html#download-verify-run).
 
 Install links resolve to published releases. The `main` branch can contain
 an unreleased candidate.

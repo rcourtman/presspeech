@@ -362,11 +362,11 @@ documents policy-dependent redirection; Moonlight's
 [client implementation](https://github.com/moonlight-stream/moonlight-qt/blob/master/app/streaming/input/keyboard.cpp)
 types local clipboard text into the host.
 
-A **Fail**, **Blocked**, or **Not run** result in either table blocks promotion
-from prerelease to stable. An unsigned candidate also remains a prerelease.
-Keep the build a prerelease until the missing native evidence is completed or
-the supported scope is explicitly narrowed. This is an evidence gate, not a
-request to bypass SmartScreen or managed security policy. Microsoft
+For Windows 0.1.15 the maintainer approved an unsigned stable release on hosted
+installer, upgrade, decoder and regression evidence. Physical Right Alt, a live
+Notepad dictation, GPU and power-state checks remain unverified. The exception
+applies to this release only. Future promotion requires passing native rows and
+a signed installer unless the maintainer records another exception. Microsoft
 [notes that unsigned apps may be blocked entirely](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 by policy or Smart App Control; pursue trusted signing rather than treating an
 override as a successful install path.

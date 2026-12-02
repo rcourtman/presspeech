@@ -653,14 +653,14 @@ def public_release_errors(
             windows_releases.append((parsed, version, release))
         if not windows_releases:
             raise ReleaseCheckError("GitHub has no published Windows release")
-        _, published_windows, windows_release = max(windows_releases, key=lambda item: item[0])
+        windows_tuple, published_windows, windows_release = max(windows_releases, key=lambda item: item[0])
         disposition = compare_versions(windows_version, published_windows, "Windows")
         if disposition == "current":
             package_name = f"Presspeech-Setup-{windows_version}-x64.exe"
             fallback_status = validate_release(
                 windows_release,
                 tag=f"windows-v{windows_version}",
-                prerelease=True,
+                prerelease=windows_tuple < (0, 1, 15),
                 package_name=package_name,
                 checksum_loader=checksum_loader,
             )
@@ -719,7 +719,7 @@ def run_self_test() -> None:
     mac, mac_checksum = fixture_release("v1.2.3", False, "Presspeech.zip", mac_bytes)
     windows_name = "Presspeech-Setup-4.5.6-x64.exe"
     windows, windows_checksum = fixture_release(
-        "windows-v4.5.6", True, windows_name, b"installer fixture"
+        "windows-v4.5.6", False, windows_name, b"installer fixture"
     )
     checksums = {
         f"{DOWNLOAD_ROOT}/v1.2.3/Presspeech.zip.sha256": mac_checksum,
@@ -734,6 +734,17 @@ def run_self_test() -> None:
     errors, status = public_release_errors(metadata, mac, [mac, windows], checksums.__getitem__)
     if errors or len(status) != 2:
         raise ReleaseCheckError(f"self-test rejected valid releases: {errors!r}")
+
+    preview = dict(windows, prerelease=True)
+    errors, _ = public_release_errors(metadata, mac, [preview], checksums.__getitem__)
+    if not any("stable release" in error for error in errors):
+        raise ReleaseCheckError("self-test accepted a Windows prerelease on the stable channel")
+    legacy_name = "Presspeech-Setup-0.1.14-x64.exe"
+    legacy, legacy_sum = fixture_release("windows-v0.1.14", True, legacy_name, b"legacy")
+    legacy_sums = {**checksums, f"{DOWNLOAD_ROOT}/windows-v0.1.14/{legacy_name}.sha256": legacy_sum}
+    errors, _ = public_release_errors(dict(metadata, windows_version="0.1.14"), mac, [legacy], legacy_sums.__getitem__)
+    if errors:
+        raise ReleaseCheckError(f"self-test rejected the historical Windows prerelease: {errors!r}")
 
     import tempfile
 

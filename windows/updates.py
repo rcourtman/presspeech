@@ -108,7 +108,7 @@ def select_update(releases, current_version):
     candidates = []
     for release in releases:
         if (not isinstance(release, dict) or release.get("draft") is not False or
-                release.get("prerelease") is not True or
+                release.get("prerelease") is not False or
                 release.get("immutable") is not True):
             continue
         # parse_version also accepts the installed app's plain X.Y.Z value.

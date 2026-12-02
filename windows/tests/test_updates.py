@@ -103,7 +103,7 @@ def release(version, complete=True, draft=False):
     return {
         "tag_name": "windows-v" + version,
         "draft": draft,
-        "prerelease": True,
+        "prerelease": False,
         "immutable": not draft,
         "html_url": "https://github.com/release/" + version,
         "assets": assets,
@@ -219,9 +219,17 @@ class UpdateSelectionTests(unittest.TestCase):
         candidate["assets"][0]["size"] = updates.MAX_INSTALLER_BYTES
         self.assertIsNone(updates.select_update([candidate], "0.1.0"))
 
-    def test_ignores_non_prerelease_or_inexact_asset_sets(self):
-        stable = release("0.1.1")
-        stable["prerelease"] = False
+    def test_requires_explicit_stable_release_channel(self):
+        for value in (True, None, 0, "false"):
+            with self.subTest(prerelease=value):
+                candidate = release("0.1.16")
+                candidate["prerelease"] = value
+                self.assertIsNone(updates.select_update([candidate], "0.1.15"))
+        candidate = release("0.1.16")
+        del candidate["prerelease"]
+        self.assertIsNone(updates.select_update([candidate], "0.1.15"))
+
+    def test_ignores_inexact_asset_sets(self):
         extra = release("0.1.2")
         extra["assets"].append({
             "name": "unexpected.txt",
@@ -231,7 +239,7 @@ class UpdateSelectionTests(unittest.TestCase):
         duplicate["assets"][1] = dict(duplicate["assets"][0])
         missing_state = release("0.1.4")
         del missing_state["assets"][0]["state"]
-        for candidate in (stable, extra, duplicate, missing_state):
+        for candidate in (extra, duplicate, missing_state):
             with self.subTest(tag=candidate["tag_name"]):
                 self.assertIsNone(
                     updates.select_update([candidate], "0.1.0"))

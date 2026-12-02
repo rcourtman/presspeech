@@ -1313,7 +1313,7 @@ section p:last-child,
   margin-bottom: 0;
 }
 
-.platform-card__meta--prerelease,
+.platform-card__meta--unsigned,
 .platform-card__meta--muted {
   background: var(--bg-tint);
   border-color: var(--line-strong);

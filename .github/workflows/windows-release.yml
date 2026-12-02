@@ -218,7 +218,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
-      - name: Publish and verify immutable Windows prerelease
+      - name: Publish and verify immutable Windows release
         if: ${{ !inputs.candidate_only }}
         shell: pwsh
         env:
@@ -265,7 +265,7 @@ jobs:
               $installer `
               "$installer.sha256" `
               --target $env:PRESSPEECH_RELEASE_EXPECTED_SHA `
-              --prerelease `
+              --prerelease=false --latest=false `
               --title "Presspeech for Windows $version" `
               --notes-file $notes
             $createExitCode = $LASTEXITCODE
@@ -326,7 +326,7 @@ jobs:
               .\windows\validate-release-tag.ps1 `
                 -Tag $tag `
                 -ExpectedSha $env:PRESSPEECH_RELEASE_EXPECTED_SHA
-              gh release edit $tag --draft=false --prerelease
+              gh release edit $tag --draft=false --prerelease=false --latest=false
               if ($LASTEXITCODE -ne 0) {
                 throw "Could not publish resumed draft release $tag"
               }

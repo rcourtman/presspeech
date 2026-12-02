@@ -47,7 +47,7 @@
       </g>
       <g transform="translate(160, 0)">
         <rect width="196" height="40" rx="20" fill="#10B981" fill-opacity="0.12"/>
-        <text x="98" y="26" fill="#0E8A66" text-anchor="middle">Windows prerelease</text>
+        <text x="98" y="26" fill="#0E8A66" text-anchor="middle">Windows release</text>
       </g>
       <g transform="translate(368, 0)">
         <rect width="92" height="40" rx="20" fill="#10B981" fill-opacity="0.12"/>

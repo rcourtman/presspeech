@@ -71,14 +71,16 @@ choices are kept. Hold to talk and Press to toggle are available in Setup.
 Use the public [Windows download and verification
 guide](https://rcourtman.github.io/presspeech/windows.html#download-verify-run)
 for the current self-contained x64 installer and its matching SHA-256. The
-source tree can be ahead of the published prerelease; the deployed guide stays
+source tree can be ahead of the published release; the deployed guide stays
 on a version whose installer and checksum are both available.
 
 No Python installation or command-line setup is required. Presspeech installs
 per-user under `%LOCALAPPDATA%\Programs\Presspeech`, adds a Start Menu shortcut,
 and appears in **Settings → Apps → Installed apps** for normal uninstallation.
 
-The current prerelease is not code-signed. Windows SmartScreen may report
+Windows 0.1.14 and earlier check only for prereleases. To move to stable,
+download and verify 0.1.15 manually and install over the existing copy.
+The current release is not code-signed. Windows SmartScreen may report
 **Unknown publisher**. Follow the public guide's
 [download, checksum, and optional release-attestation verification steps](https://rcourtman.github.io/presspeech/windows.html#download-verify-run),
 then choose **More info → Run anyway** only if Windows offers that choice and
@@ -785,7 +787,7 @@ failures and writes the installer plus checksum under `dist\installer`. Build
 outputs remain ignored by Git. Before creating the installer, the build runs a
 model-free smoke test through the frozen executable to verify that its lazy ASR
 backends and native runtime modules were actually packaged. The manual
-`windows-release` GitHub workflow builds and publishes a Windows prerelease. Its
+`windows-release` GitHub workflow builds and publishes a Windows release. Its
 `expected_sha` input must be the exact 40-character `main` commit being released;
 the workflow stops before the build if it was dispatched from another ref, the
 branch has moved, the repository or Windows push workflows are not green for
@@ -795,7 +797,7 @@ the build before creating the release. The installer and checksum are uploaded
 while the release is still a draft, and it is published only after both uploads
 succeed. If the atomic create command fails after leaving a private draft, the
 same job inspects and completes it before discarding the exact build outputs. A
-later rerun resumes a remaining draft only after its tag, title, prerelease
+later rerun resumes a remaining draft only after its tag, title, release-channel
 state, target commit, release notes, and any existing assets exactly match the
 approved release. It uploads only missing fixed-name assets without clobbering,
 then revalidates both the complete draft and the release tag immediately before

@@ -19,7 +19,7 @@
 
     <!-- footer chip -->
     <g transform="translate(0, 440)">
-      <text x="0" y="0" font-size="22" font-weight="500" fill="#10B981">macOS release · Windows prerelease</text>
+      <text x="0" y="0" font-size="22" font-weight="500" fill="#10B981">macOS release · Windows release</text>
 
       <!-- Stable hard-number stat line. Avoid the exact release-zip size here:
            this raster is long-lived, while that value changes after packaging. -->

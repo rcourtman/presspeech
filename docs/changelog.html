@@ -15,11 +15,11 @@
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1280">
     <meta property="og:image:height" content="640">
-    <meta property="og:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows prerelease.">
+    <meta property="og:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows release.">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://raw.githubusercontent.com/rcourtman/presspeech/main/icon/social-preview.png">
-    <meta name="twitter:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows prerelease.">
+    <meta name="twitter:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows release.">
     <link rel="stylesheet" href="styles.css">
     <script src="site-navigation.js" defer></script>
   </head>
@@ -575,7 +575,10 @@ rm -f ~/Library/LaunchAgents/com.local.presspeech.plist</code></pre>
             <p class="release-meta"><time datetime="2026-12-02">2 December 2026</time> · <a href="https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.15">GitHub release</a></p>
             <blockquote><p><strong>Before launching Windows 0.1.15:</strong> Setup asks before the first missing model download and offers deferral; a complete cached model loads without a request. Model downloads use the network. This release disables bundled Hub telemetry and account-token authentication, but configured proxy and CA settings still apply. Review their trust before choosing a download. Dictation audio and transcripts are not sent in model requests. Read the <a href="https://rcourtman.github.io/presspeech/windows.html#model-download-privacy">Windows model-download privacy guide</a> before launching or clearing a working cache.</p></blockquote>
             <p>Stopping a recording with a modifier hotkey such as Right Alt now enforces the 500 ms release deadline. If the key is still held or its release is first observed after the deadline, Presspeech keeps the dictation in Delivery Recovery and preserves your previous clipboard. Releasing the key later cannot trigger a delayed paste. Use Copy or Discard after checking the intended field.</p>
-            <p>This prerelease also updates the bundled speech runtime dependencies, including Transformers 5.25.0, Hugging Face Hub 2.5.0 and httpx2 2.17.0.</p>
+            <p>Windows 0.1.15 is the first stable Windows release. The installer is unsigned. Windows may show Unknown publisher, and managed policy or Smart App Control may block installation. Verify the SHA-256 and respect any policy block.</p>
+            <p>If you use 0.1.14 or earlier, download and verify the installer from the <a href="https://rcourtman.github.io/presspeech/windows.html#download-verify-run">Windows install guide</a>, then install over your existing copy. Older updaters only offer prereleases. Starting with 0.1.15 the updater checks for stable Windows releases.</p>
+            <p>Physical Right Alt timing, live microphone dictation into Notepad, NVIDIA decoding and sleep/resume still need testing on Windows hardware.</p>
+            <p>This release also updates the bundled speech runtime dependencies, including Transformers 5.25.0, Hugging Face Hub 2.5.0 and httpx2 2.17.0.</p>
           </article>
           <article class="release" id="windows-0.1.14" aria-labelledby="windows-0.1.14-title">
             <h3 id="windows-0.1.14-title">Windows 0.1.14</h3>

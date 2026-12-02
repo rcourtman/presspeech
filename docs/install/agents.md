@@ -2,7 +2,7 @@
 
 Choose the prompt for the computer where Presspeech should be installed. The
 Windows prompt deliberately stops rather than weakening operating-system policy
-for the unsigned prerelease.
+for the unsigned release.
 
 ## macOS
 
@@ -48,7 +48,9 @@ Install Presspeech from https://github.com/rcourtman/presspeech on this Windows 
 
 Before installing or launching Windows 0.1.13, explain that model downloads use the network: account-token authentication and bundled Hub telemetry are disabled, while configured proxy and CA settings still apply. Review the trust of a TLS-inspecting proxy before any download. Dictation audio and transcripts are not sent in model requests. Setup asks before downloading either missing first-run default model and offers Set Up Later; a complete cached model can load without another request. The final installer Launch Presspeech option starts checked. Clear it if the user wants to wait. Do not inspect or display token values or change credential settings. For an existing 0.1.12 installation, review its historical token-safety guidance before another download. See https://rcourtman.github.io/presspeech/privacy.html#network-calls.
 
-Use only the published Windows prerelease selected by Presspeech's deployed metadata and version-pinned install guide:
+For an upgrade from 0.1.14 or earlier, use the installer below. The older updater only offers prereleases.
+
+Use only the published Windows release selected by Presspeech's deployed metadata and version-pinned install guide:
   https://rcourtman.github.io/presspeech/windows.html#download-verify-run
 
 The source branch can contain a newer unreleased candidate, so do not infer a download version from windows/config.py, release notes, or other files on main. The deployed metadata stays on a version whose installer and checksum are both public. The installer is not code-signed. Explain that before downloading; SHA-256 verification confirms that the file matches the asset published in this repository, but it is not a publisher signature.
@@ -111,8 +113,8 @@ Do not automate a security-warning choice. If Microsoft Defender SmartScreen off
 
 After the user completes the installer, launch Presspeech from the Start Menu only after explicit confirmation. If the user chose to wait, leave the app unopened and clear the final Launch Presspeech checkbox. Downloading the installer and checksum from GitHub does not make a model request; uncheck the installer's final "Launch Presspeech" option when waiting, and make sure the installer's final "Launch Presspeech" option was unchecked. In Windows 0.1.13, review the selected model and download size in Setup, then choose the offered download or Set Up Later. A complete cached model loads without a network request. Check Microphone explicitly opens the selected input for a short local level test; changing the selection alone does not start capture. Samples are discarded, not saved or sent. Before choosing Finish Setup, Set Up Later, or closing Setup, review startup: Start Presspeech with Windows is off for a new profile; retain existing saved choices and ask before enabling it. Hold to talk and Press to toggle are both in Setup. If the user chooses Set Up Later, leave setup incomplete. Finish Setup requires a ready model and global listener; microphone readiness is advisory. Right Alt is the default; choose F8 or another available key if Right Alt acts as AltGr. Use Try Dictation for the first in-app test with harmless words, explain that its scratchpad can use the system clipboard, and check the complete result before trying another app. Do not ask for a star, review, or endorsement.
 
-A successful Try Dictation scratchpad test proves only the in-app path, not automatic paste into another app. Do not use a production field, live chat, form that can submit, or command shell as a first target. If the user asks to try another app, follow https://rcourtman.github.io/presspeech/getting-started.html#first-app with harmless words in a blank, disposable field. Count an automatic-paste pass only when the complete text appears once with no recovery notice. For Windows 0.1.13, a copied notice is manual recovery, not a paste pass: inspect the intended field first, then verify the clipboard still holds the complete transcript before manual paste; a later copy may have replaced it. Do not retry blindly. Use https://rcourtman.github.io/presspeech/app-compatibility.html before relying on repeated delivery to a specific app.
+A successful Try Dictation scratchpad test proves only the in-app path, not automatic paste into another app. Do not use a production field, live chat, form that can submit, or command shell as a first target. If the user asks to try another app, follow https://rcourtman.github.io/presspeech/getting-started.html#first-app with harmless words in a blank, disposable field. Count an automatic-paste pass only when the complete text appears once with no recovery notice. When Delivery Recovery opens, inspect the destination, then choose Copy before pasting. On Windows, a copied notice is manual recovery, not a paste pass: inspect the intended field first, then verify the clipboard still holds the complete transcript before manual paste; a later copy may have replaced it. Do not retry blindly. Use https://rcourtman.github.io/presspeech/app-compatibility.html before relying on repeated delivery to a specific app.
 
-Native qualification limits: Windows remains a prerelease. Physical microphone/input, GPU, target-app and hardware power-loss testing remain deferred; hosted checks do not establish those paths.
+Native qualification limits: Windows 0.1.15 is an unsigned stable release. Physical microphone/input, GPU, target-app and hardware power-loss testing remain deferred; hosted checks do not establish those paths.
 
 ```

@@ -75,7 +75,7 @@ EXTRA_STALE_SCAN = [
 
 # Public prose can gain a Windows download link outside the files rewritten by
 # the syncers above. Scan every public documentation surface so a newly added
-# page cannot silently advertise an older prerelease or a tag/asset mismatch.
+# page cannot silently advertise an older release or a tag/asset mismatch.
 PUBLIC_RELEASE_ROOTS = [DOCS, ROOT / "marketing"]
 PUBLIC_RELEASE_FILES = [
     ROOT / "CONTRIBUTING.md",
@@ -138,7 +138,7 @@ PLATFORM_ORIENTATION = {
         "macOS",
         "Windows",
         "Released, signed, and notarised",
-        "Prerelease",
+        "Stable",
     ),
     DOCS / "index.html": (
         "macOS",
@@ -150,15 +150,15 @@ PLATFORM_ORIENTATION = {
     ),
     DOCS / "faq.html": (
         "released macOS app",
-        "unsigned Windows prerelease",
+        "unsigned Windows release",
         "Apple Silicon",
         "Windows 11",
     ),
-    ROOT / "icon" / "hero.svg": ("Mac and Windows", "macOS release", "Windows prerelease"),
+    ROOT / "icon" / "hero.svg": ("Mac and Windows", "macOS release", "Windows release"),
     ROOT / "icon" / "social-preview.svg": (
         "for Mac and Windows",
         "macOS release",
-        "Windows prerelease",
+        "Windows release",
     ),
 }
 
@@ -1034,7 +1034,7 @@ REPOSITORY_INSTALL_GUIDANCE = {
     ),
     ROOT / "windows" / "README.md": (
         "windows.html#download-verify-run",
-        "source tree can be ahead of the published prerelease",
+        "source tree can be ahead of the published release",
     ),
     DOCS / "llms.txt": (
         "install.html#direct-download",
@@ -1331,7 +1331,9 @@ WINDOWS_INSTALL_PROMPT = r"""Install Presspeech from https://github.com/rcourtma
 
 Before installing or launching Windows 0.1.13, explain that model downloads use the network: account-token authentication and bundled Hub telemetry are disabled, while configured proxy and CA settings still apply. Review the trust of a TLS-inspecting proxy before any download. Dictation audio and transcripts are not sent in model requests. Setup asks before downloading either missing first-run default model and offers Set Up Later; a complete cached model can load without another request. The final installer Launch Presspeech option starts checked. Clear it if the user wants to wait. Do not inspect or display token values or change credential settings. For an existing 0.1.12 installation, review its historical token-safety guidance before another download. See https://rcourtman.github.io/presspeech/privacy.html#network-calls.
 
-Use only the published Windows prerelease selected by Presspeech's deployed metadata and version-pinned install guide:
+For an upgrade from 0.1.14 or earlier, use the installer below. The older updater only offers prereleases.
+
+Use only the published Windows release selected by Presspeech's deployed metadata and version-pinned install guide:
   https://rcourtman.github.io/presspeech/windows.html#download-verify-run
 
 The source branch can contain a newer unreleased candidate, so do not infer a download version from windows/config.py, release notes, or other files on main. The deployed metadata stays on a version whose installer and checksum are both public. The installer is not code-signed. Explain that before downloading; SHA-256 verification confirms that the file matches the asset published in this repository, but it is not a publisher signature.
@@ -1394,9 +1396,9 @@ Do not automate a security-warning choice. If Microsoft Defender SmartScreen off
 
 After the user completes the installer, launch Presspeech from the Start Menu only after explicit confirmation. If the user chose to wait, leave the app unopened and clear the final Launch Presspeech checkbox. Downloading the installer and checksum from GitHub does not make a model request; uncheck the installer's final "Launch Presspeech" option when waiting, and make sure the installer's final "Launch Presspeech" option was unchecked. In Windows 0.1.13, review the selected model and download size in Setup, then choose the offered download or Set Up Later. A complete cached model loads without a network request. Check Microphone explicitly opens the selected input for a short local level test; changing the selection alone does not start capture. Samples are discarded, not saved or sent. Before choosing Finish Setup, Set Up Later, or closing Setup, review startup: Start Presspeech with Windows is off for a new profile; retain existing saved choices and ask before enabling it. Hold to talk and Press to toggle are both in Setup. If the user chooses Set Up Later, leave setup incomplete. Finish Setup requires a ready model and global listener; microphone readiness is advisory. Right Alt is the default; choose F8 or another available key if Right Alt acts as AltGr. Use Try Dictation for the first in-app test with harmless words, explain that its scratchpad can use the system clipboard, and check the complete result before trying another app. Do not ask for a star, review, or endorsement.
 
-A successful Try Dictation scratchpad test proves only the in-app path, not automatic paste into another app. Do not use a production field, live chat, form that can submit, or command shell as a first target. If the user asks to try another app, follow https://rcourtman.github.io/presspeech/getting-started.html#first-app with harmless words in a blank, disposable field. Count an automatic-paste pass only when the complete text appears once with no recovery notice. For Windows 0.1.13, a copied notice is manual recovery, not a paste pass: inspect the intended field first, then verify the clipboard still holds the complete transcript before manual paste; a later copy may have replaced it. Do not retry blindly. Use https://rcourtman.github.io/presspeech/app-compatibility.html before relying on repeated delivery to a specific app.
+A successful Try Dictation scratchpad test proves only the in-app path, not automatic paste into another app. Do not use a production field, live chat, form that can submit, or command shell as a first target. If the user asks to try another app, follow https://rcourtman.github.io/presspeech/getting-started.html#first-app with harmless words in a blank, disposable field. Count an automatic-paste pass only when the complete text appears once with no recovery notice. When Delivery Recovery opens, inspect the destination, then choose Copy before pasting. On Windows, a copied notice is manual recovery, not a paste pass: inspect the intended field first, then verify the clipboard still holds the complete transcript before manual paste; a later copy may have replaced it. Do not retry blindly. Use https://rcourtman.github.io/presspeech/app-compatibility.html before relying on repeated delivery to a specific app.
 
-Native qualification limits: Windows remains a prerelease. Physical microphone/input, GPU, target-app and hardware power-loss testing remain deferred; hosted checks do not establish those paths.
+Native qualification limits: Windows 0.1.15 is an unsigned stable release. Physical microphone/input, GPU, target-app and hardware power-loss testing remain deferred; hosted checks do not establish those paths.
 """
 
 
@@ -1405,7 +1407,7 @@ def agents_markdown(_metadata: dict[str, object]) -> str:
 
 Choose the prompt for the computer where Presspeech should be installed. The
 Windows prompt deliberately stops rather than weakening operating-system policy
-for the unsigned prerelease.
+for the unsigned release.
 
 ## macOS
 
@@ -2012,14 +2014,14 @@ def sync_index(path: Path, metadata: dict[str, object]) -> str:
     )
     text = replace_regex(
         text,
-        r'<span class="platform-card__meta platform-card__meta--prerelease">Windows(?: \d+\.\d+\.\d+)? · Prerelease</span>',
-        f'<span class="platform-card__meta platform-card__meta--prerelease">Windows {windows_version} · Prerelease</span>',
+        r'<span class="platform-card__meta platform-card__meta--unsigned">Windows(?: \d+\.\d+\.\d+)? · Stable</span>',
+        f'<span class="platform-card__meta platform-card__meta--unsigned">Windows {windows_version} · Stable</span>',
         path=path,
     )
     text = replace_regex(
         text,
         r'<p class="quiet" data-release-status>.*?</p>',
-        f'<p class="quiet" data-release-status>Current published downloads: macOS {version} and Windows {windows_version} prerelease. Install metadata updated <time datetime="{last_updated}">{updated_display}</time>.</p>',
+        f'<p class="quiet" data-release-status>Current published downloads: macOS {version} and Windows {windows_version} release. Install metadata updated <time datetime="{last_updated}">{updated_display}</time>.</p>',
         path=path,
     )
 
@@ -2038,8 +2040,8 @@ def sync_getting_started(path: Path, metadata: dict[str, object]) -> str:
     )
     text = replace_regex(
         text,
-        r"<h3>Windows(?: \d+\.\d+\.\d+)? prerelease</h3>",
-        f"<h3>Windows {windows_version} prerelease</h3>",
+        r"<h3>Windows(?: \d+\.\d+\.\d+)? release</h3>",
+        f"<h3>Windows {windows_version} release</h3>",
         path=path,
     )
     text = replace_regex(
@@ -2169,7 +2171,7 @@ def sync_windows_html(path: Path, metadata: dict[str, object]) -> str:
     text = replace_regex(
         text,
         r'<p class="quiet" data-release-status>.*?</p>',
-        f'<p class="quiet" data-release-status>Current published Windows prerelease: {version}. Install metadata updated <time datetime="{last_updated}">{updated_display}</time>.</p>',
+        f'<p class="quiet" data-release-status>Current published Windows release: {version}. Install metadata updated <time datetime="{last_updated}">{updated_display}</time>.</p>',
         path=path,
     )
     prompt_pattern = (
@@ -3066,11 +3068,11 @@ def changelog_html(releases: dict[str, list[dict[str, object]]]) -> str:
         '    <meta property="og:image:type" content="image/png">',
         '    <meta property="og:image:width" content="1280">',
         '    <meta property="og:image:height" content="640">',
-        '    <meta property="og:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows prerelease.">',
+        '    <meta property="og:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows release.">',
         '    <meta property="og:type" content="website">',
         '    <meta name="twitter:card" content="summary_large_image">',
         '    <meta name="twitter:image" content="https://raw.githubusercontent.com/rcourtman/presspeech/main/icon/social-preview.png">',
-        '    <meta name="twitter:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows prerelease.">',
+        '    <meta name="twitter:image:alt" content="Presspeech microphone logo: private local dictation for Mac and Windows; macOS release and Windows release.">',
         '    <link rel="stylesheet" href="styles.css">',
         '    <script src="site-navigation.js" defer></script>',
         "  </head>",
@@ -3296,9 +3298,9 @@ def check_windows_verified_download_flow(
             "#download-verify-run before downloading the unsigned installer"
         )
 
-    if "<strong>This prerelease is not code-signed.</strong>" not in contents:
+    if "<strong>This release is not code-signed.</strong>" not in contents:
         errors.append(
-            f"{display}: Windows install page must state that this prerelease is not code-signed"
+            f"{display}: Windows install page must state that this release is not code-signed"
         )
 
     guide_position = contents.find('id="download-verify-run"')
@@ -4419,7 +4421,7 @@ def check_windows_agent_install_privacy_order(
     section = contents[section_start:] if section_end < 0 else contents[section_start:section_end]
     warning = section.find("Before installing or launching Windows 0.1.13")
     actions = (
-        "Use only the published Windows prerelease",
+        "Use only the published Windows release",
         "Download the installer and its checksum",
         "Start-Process -FilePath $installer",
     )
@@ -5402,7 +5404,7 @@ def check_assistant_first_test_handoff(
             "Windows",
             windows_prompt,
             "Use Try Dictation for the first in-app test",
-            "For Windows 0.1.13",
+            "When Delivery Recovery opens",
         ),
     )
     errors: list[str] = []
@@ -6163,7 +6165,7 @@ def run_self_test() -> None:
             '"downloadUrl": "https://example.com/old-windows-installer"\n'
             '<div class="stat"><strong>1.0 MB</strong><span>signed release zip</span></div>\n'
             '<span class="platform-card__meta">macOS · Released</span>\n'
-            '<span class="platform-card__meta platform-card__meta--prerelease">Windows · Prerelease</span>\n'
+            '<span class="platform-card__meta platform-card__meta--unsigned">Windows · Stable</span>\n'
             '<p class="quiet" data-release-status>stale</p>\n'
             f"{SETUP_CHECKLIST} Copy Diagnostics Save Diagnostics\n",
             encoding="utf-8",
@@ -6175,7 +6177,7 @@ def run_self_test() -> None:
             '"releaseNotes": "https://github.com/rcourtman/presspeech/releases/tag/windows-v9.8.7"',
             "<strong>7.6 MB</strong>",
             '<span class="platform-card__meta">macOS 8.7.6 · Released</span>',
-            '<span class="platform-card__meta platform-card__meta--prerelease">Windows 9.8.7 · Prerelease</span>',
+            '<span class="platform-card__meta platform-card__meta--unsigned">Windows 9.8.7 · Stable</span>',
             '"dateModified": "2026-01-02"',
             'datetime="2026-01-02">2 January 2026</time>',
         ):
@@ -6186,7 +6188,7 @@ def run_self_test() -> None:
 
         getting_started = Path(tmp) / "getting-started.html"
         getting_started.write_text(
-            "<h3>macOS</h3>\n<h3>Windows prerelease</h3>\n"
+            "<h3>macOS</h3>\n<h3>Windows release</h3>\n"
             "<h3>On Windows</h3>\n"
             "<strong>macOS 0.3.12</strong> and <strong>Windows 0.1.14</strong>\n",
             encoding="utf-8",
@@ -6194,7 +6196,7 @@ def run_self_test() -> None:
         synced_getting_started = sync_getting_started(getting_started, metadata)
         if (
             "<h3>macOS 8.7.6</h3>" not in synced_getting_started
-            or "<h3>Windows 9.8.7 prerelease</h3>" not in synced_getting_started
+            or "<h3>Windows 9.8.7 release</h3>" not in synced_getting_started
             or "<h3>On Windows 9.8.7</h3>" not in synced_getting_started
             or "<strong>macOS 8.7.6</strong> and <strong>Windows 9.8.7</strong>" not in synced_getting_started
         ):
@@ -6310,7 +6312,7 @@ def run_self_test() -> None:
         windows_readme = Path(tmp) / "windows-readme.md"
         windows_readme.write_text(
             "Use windows.html#download-verify-run; the source tree can be ahead "
-            "of the published prerelease.\n"
+            "of the published release.\n"
             "  -Version 1.2.3 -Python .\\python.exe\n",
             encoding="utf-8",
         )
@@ -6387,7 +6389,7 @@ def run_self_test() -> None:
         safe_windows_entrypoint = Path(tmp) / "windows-readme-safe.md"
         safe_windows_entrypoint.write_text(
             "Use windows.html#download-verify-run; the source tree can be ahead "
-            "of the published prerelease.\n",
+            "of the published release.\n",
             encoding="utf-8",
         )
         entrypoint_errors = check_repository_install_guidance(
@@ -6398,7 +6400,7 @@ def run_self_test() -> None:
                 ),
                 safe_windows_entrypoint: (
                     "windows.html#download-verify-run",
-                    "source tree can be ahead of the published prerelease",
+                    "source tree can be ahead of the published release",
                 ),
             },
             {
@@ -6857,14 +6859,14 @@ def run_self_test() -> None:
         orientation = Path(tmp) / "preview.svg"
         orientation.write_text("Mac and Windows; macOS release\n", encoding="utf-8")
         if not check_platform_orientation(
-            {orientation: ("Mac and Windows", "macOS release", "Windows prerelease")}
+            {orientation: ("Mac and Windows", "macOS release", "Windows release")}
         ):
             raise SyncError("self-test: ambiguous platform status was not flagged")
         orientation.write_text(
-            "Mac and Windows; macOS release; Windows prerelease\n", encoding="utf-8"
+            "Mac and Windows; macOS release; Windows release\n", encoding="utf-8"
         )
         if check_platform_orientation(
-            {orientation: ("Mac and Windows", "macOS release", "Windows prerelease")}
+            {orientation: ("Mac and Windows", "macOS release", "Windows release")}
         ):
             raise SyncError("self-test: complete platform status was rejected")
 
@@ -6893,7 +6895,7 @@ def run_self_test() -> None:
         verified_download = Path(tmp) / "windows-download.html"
         verified_download.write_text(
             "<strong>Check your language before downloading.</strong>\n"
-            "<strong>This prerelease is not code-signed.</strong>\n"
+            "<strong>This release is not code-signed.</strong>\n"
             '<a class="button" href="#download-verify-run">'
             "Review requirements and download</a>\n"
             '<section id="download-verify-run">\n'
@@ -7520,7 +7522,7 @@ def run_self_test() -> None:
         )
         agent_actions = (
             "Install Presspeech from https://github.com/rcourtman/presspeech",
-            "Use only the published Windows prerelease",
+            "Use only the published Windows release",
             "Download the installer and its checksum",
             "Start-Process -FilePath $installer",
         )

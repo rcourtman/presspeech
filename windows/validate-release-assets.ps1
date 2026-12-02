@@ -20,9 +20,9 @@ function Assert-PresspeechPublishedAssets(
     [long]$ChecksumSize,
     [string]$ChecksumDigest
 ) {
-    if ($Release.tag_name -cne $ReleaseTag -or $Release.draft -or
-            -not $Release.prerelease) {
-        throw "Published release metadata does not describe $ReleaseTag prerelease"
+    if ($Release.tag_name -cne $ReleaseTag -or $Release.draft -isnot [bool] -or $Release.draft -or
+            $Release.prerelease -isnot [bool] -or $Release.prerelease) {
+        throw "Published release metadata does not describe $ReleaseTag stable release"
     }
     if ($Release.immutable -isnot [bool] -or -not $Release.immutable) {
         throw "$ReleaseTag is not an immutable release"
@@ -162,7 +162,7 @@ if ($SelfTest) {
         $release = [pscustomobject]@{
             tag_name = $tag
             draft = $false
-            prerelease = $true
+            prerelease = $false
             immutable = $true
             assets = @(
                 [pscustomobject]@{
@@ -188,6 +188,16 @@ if ($SelfTest) {
         $validJson = $release | ConvertTo-Json -Depth 4 -Compress
         Test-PresspeechPublishedAssets `
             $validJson $tag $version $installerPath $checksumPath
+
+        foreach ($invalidChannel in @($true, $null, "false")) {
+            $badChannel = $validJson | ConvertFrom-Json
+            $badChannel.prerelease = $invalidChannel
+            Assert-PresspeechRejected {
+                Test-PresspeechPublishedAssets `
+                    ($badChannel | ConvertTo-Json -Depth 4 -Compress) `
+                    $tag $version $installerPath $checksumPath
+            } "*does not describe * stable release"
+        }
 
         $badDigest = $validJson | ConvertFrom-Json
         $badDigest.assets[0].digest = "sha256:$('0' * 64)"

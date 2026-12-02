@@ -17,7 +17,7 @@ Core facts:
 - Getting started: https://rcourtman.github.io/presspeech/getting-started.html has the cross-platform path from install through an in-app scratchpad test with harmless words and first dictation into another app.
 - macOS setup: use Setup Checklist from the menu bar to finish the model, permissions, and hotkey readiness.
 - Windows install and requirements: https://rcourtman.github.io/presspeech/windows.html.
-- Windows installer trust: the prerelease is unsigned. Verify its published
+- Windows installer trust: the release is unsigned. Verify its published
   SHA-256 before deciding whether to run it. SmartScreen may offer More info →
   Run anyway after verification; a Smart App Control block is different and has
   no per-app exception. If Smart App Control or managed policy blocks it, stop
