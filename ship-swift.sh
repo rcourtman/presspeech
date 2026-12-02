@@ -12,6 +12,7 @@
 #   ./ship-swift.sh --minor         # 0.2.x -> 0.3.0
 #   ./ship-swift.sh --major         # 0.x.x -> 1.0.0
 #   ./ship-swift.sh --version 0.2.5 # explicit
+#   ./ship-swift.sh --qualify      # wait for hands-on checks of the signed archive before publication
 #   ./ship-swift.sh --dry-run       # build everything, skip git/tag/release/cask
 #   ./ship-swift.sh --no-cask       # ship binary + GitHub release, skip Cask bump
 #   ./ship-swift.sh --skip-qa       # emergencies only: skip self-tests, smoke test, CI-green gate
@@ -69,6 +70,7 @@ ROLLBACK_RELEASE_MUTATIONS=0
 BUMP=patch
 TARGET=""
 DRY_RUN=0
+QUALIFY=0
 NO_CASK=0
 SELF_TEST=0
 SKIP_QA=0
@@ -82,6 +84,7 @@ while [[ $# -gt 0 ]]; do
         --minor)   BUMP=minor; shift ;;
         --major)   BUMP=major; shift ;;
         --version) TARGET="$2"; BUMP=explicit; shift 2 ;;
+        --qualify) QUALIFY=1; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
         --no-cask) NO_CASK=1; shift ;;
         --skip-qa) SKIP_QA=1; shift ;;
@@ -98,6 +101,11 @@ while [[ $# -gt 0 ]]; do
         *) echo "unknown arg: $1" >&2; exit 1 ;;
     esac
 done
+
+if [[ "$QUALIFY" -eq 1 && ( "$DRY_RUN" -eq 1 || "$CASK_ONLY" -eq 1 || "$SKIP_QA" -eq 1 ) ]]; then
+    echo "--qualify requires the full release checks and a notarised build" >&2
+    exit 1
+fi
 
 if [[ -n "$BUILD_RUN" ]]; then
     [[ "$BUILD_RUN" =~ ^[0-9]+$ ]] || { echo "--build-run needs a workflow run ID" >&2; exit 1; }
@@ -1096,6 +1104,27 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
     git -C "$PROJECT_DIR" checkout -- "$INFO_PLIST" "${DOC_SYNC_PATHS[@]}"
     say "Done (dry run)."
     exit 0
+fi
+
+if [[ "$QUALIFY" -eq 1 ]]; then
+    qualified_diff="$(git -C "$PROJECT_DIR" diff --binary HEAD | shasum -a 256)"
+    # Preserve any edits made while the operator tests the archive.
+    ROLLBACK_RELEASE_MUTATIONS=0
+    say "Test the notarised archive at $ZIP_OUT (SHA-256 $ZIP_SHA)."
+    printf 'After the packaged checks pass, enter the archive SHA-256 to publish: '
+    IFS= read -r confirmed_sha || die "qualification did not complete"
+    [[ "$confirmed_sha" == "$ZIP_SHA" ]] || die "qualification digest does not match"
+    (cd "$SWIFT_DIR/dist" && shasum -a 256 -c Presspeech.zip.sha256) \
+        || die "qualified archive changed"
+    [[ "$(shasum -a 256 "$ZIP_OUT" | awk '{print $1}')" == "$ZIP_SHA" ]] \
+        || die "qualified archive no longer matches its original digest"
+    [[ "$(git -C "$PROJECT_DIR" rev-parse HEAD)" == "$head_sha" ]] \
+        || die "source changed during qualification"
+    if [[ "$(git -C "$PROJECT_DIR" diff --binary HEAD | shasum -a 256)" != "$qualified_diff" ||
+          -n "$(git -C "$PROJECT_DIR" ls-files --others --exclude-standard -- "${DOC_SYNC_PATHS[@]}")" ]]; then
+        die "release inputs changed during qualification"
+    fi
+    validate_generated_release_surfaces || die "release surfaces changed during qualification"
 fi
 
 # ---- 9. Commit, tag, push -------------------------------------------------

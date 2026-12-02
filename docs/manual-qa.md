@@ -167,9 +167,8 @@ documented feedback route is unavailable to the users it asks to report.
 ## Windows Release Qualification
 
 **Published artifact checked 2 December 2026.**
-[Windows 0.1.14](https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.14),
-commit `dd5e2b6a727d33716cf4eaee892386e038edb5f5`,
-`Presspeech-Setup-0.1.14-x64.exe`, 1,716,567,846 bytes.
+<a data-historical-release="windows-v0.1.14" href="https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.14">Windows 0.1.14 (<code>Presspeech-Setup-0.1.14-x64.exe</code>)</a>,
+commit `dd5e2b6a727d33716cf4eaee892386e038edb5f5`, 1,716,567,846 bytes.
 Attested SHA-256: `ee7891e5d71168f352ef94c8de656b074901b9e43ac410883277c39d25a51a7f`.
 
 | Published prerelease check | Result |

@@ -21,8 +21,8 @@ that the rendered model-request headers contain no agent label; do not
 attribute those controls to 0.1.12.
 
 Published Windows 0.1.12 and 0.1.13 use the pinned `huggingface-hub` 1.29.0
-HTTPX 0.28.1 client, while Windows 0.1.14 and later use pinned
-`huggingface-hub` 2.4.0 with `httpx2` 2.16.2; Windows 0.1.13 and later keep the
+HTTPX 0.28.1 client, while Windows 0.1.14 uses
+`huggingface-hub` 2.4.0 with `httpx2` 2.16.2 and 0.1.15 uses 2.5.0 with `httpx2` 2.17.0; Windows 0.1.13 and later keep the
 client's default `trust_env=True`. It honors
 inherited `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, and `NO_PROXY` routing, plus
 `SSL_CERT_FILE` and `SSL_CERT_DIR` CA overrides. These standard proxy and CA

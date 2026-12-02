@@ -8,6 +8,11 @@ on:
         description: "Windows version (X.Y.Z)"
         required: true
         type: string
+      candidate_only:
+        description: "Save the qualified installer for hands-on checks before publication"
+        required: false
+        type: boolean
+        default: false
       request_id:
         description: "Guarded-client correlation ID (normally blank)"
         required: false
@@ -202,7 +207,19 @@ jobs:
               Where-Object { $_.Extension -eq '.log' -or $_.Name -eq 'results.json' } |
               ForEach-Object { Get-Content -LiteralPath $_.FullName -Tail 120 }
           }
+      - name: Save qualified Windows candidate
+        if: inputs.candidate_only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-release-candidate
+          path: |
+            windows/dist/installer/Presspeech-Setup-${{ inputs.version }}-x64.exe
+            windows/dist/installer/Presspeech-Setup-${{ inputs.version }}-x64.exe.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
       - name: Publish and verify immutable Windows prerelease
+        if: ${{ !inputs.candidate_only }}
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

@@ -34,7 +34,7 @@ token or custom route may be configured, or are unsure, choose 0.1.13 or later b
 launching 0.1.12. Installing the package alone does not start
 the model request; keep the app unopened if you choose to wait.
 
-Published Windows 0.1.12 and 0.1.13 use pinned `huggingface-hub` 1.29.0 and HTTPX 0.28.1, while Windows 0.1.14 and later use pinned `huggingface-hub` 2.4.0 and `httpx2` 2.16.2; Windows 0.1.13 and later keep the default `trust_env=True`: `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, and `NO_PROXY` affect proxy routing; `SSL_CERT_FILE` and `SSL_CERT_DIR` change TLS CA roots. 0.1.13 and later still honors these proxy and CA settings. A proxy that only tunnels HTTPS sees connection metadata, not request contents. A TLS-inspecting HTTPS proxy trusted by the client can read any 0.1.12 token it receives; 0.1.13 and later disables account-token authentication. If a TLS-inspecting HTTPS proxy is in use and its trust is unclear, don't launch while it is in use.
+Published Windows 0.1.12 and 0.1.13 use pinned `huggingface-hub` 1.29.0 and HTTPX 0.28.1, while Windows 0.1.14 uses `huggingface-hub` 2.4.0 and `httpx2` 2.16.2 and 0.1.15 uses `huggingface-hub` 2.5.0 and `httpx2` 2.17.0; Windows 0.1.13 and later keep the default `trust_env=True`: `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, and `NO_PROXY` affect proxy routing; `SSL_CERT_FILE` and `SSL_CERT_DIR` change TLS CA roots. 0.1.13 and later still honors these proxy and CA settings. A proxy that only tunnels HTTPS sees connection metadata, not request contents. A TLS-inspecting HTTPS proxy trusted by the client can read any 0.1.12 token it receives; 0.1.13 and later disables account-token authentication. If a TLS-inspecting HTTPS proxy is in use and its trust is unclear, don't launch while it is in use.
 
 Already used Windows 0.1.12? If you ran a model download with a token available
 and an inherited `HF_ENDPOINT` or staging setting may have sent it to a
@@ -754,7 +754,7 @@ $env:PIP_CONFIG_FILE = 'NUL'
 .\.release-venv\Scripts\python -m pip install --isolated --no-deps --only-binary=:all: --require-hashes -r requirements-cuda-release.txt
 .\.release-venv\Scripts\python -m pip check
 powershell -ExecutionPolicy Bypass -File .\build-release.ps1 `
-  -Version 0.1.14 -Python .\.release-venv\Scripts\python.exe
+  -Version 0.1.15 -Python .\.release-venv\Scripts\python.exe
 ```
 
 For source builds containing this hash lock, `requirements-release.txt` lists

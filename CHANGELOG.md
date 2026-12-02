@@ -1084,6 +1084,25 @@ rm -f ~/Library/LaunchAgents/com.local.presspeech.plist
 
 ## Windows
 
+<a id="windows-0.1.15"></a>
+
+### Windows 0.1.15 (2026-12-02)
+
+[GitHub release](https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.15)
+
+> **Before launching Windows 0.1.15:** Setup asks before the first missing
+> model download and offers deferral; a complete cached model loads without a
+> request. Model downloads use the network. This release disables bundled Hub
+> telemetry and account-token authentication, but configured proxy and CA
+> settings still apply. Review their trust before choosing a download.
+> Dictation audio and transcripts are not sent in model requests. Read the
+> [Windows model-download privacy guide](https://rcourtman.github.io/presspeech/windows.html#model-download-privacy)
+> before launching or clearing a working cache.
+
+Stopping a recording with a modifier hotkey such as Right Alt now enforces the 500 ms release deadline. If the key is still held or its release is first observed after the deadline, Presspeech keeps the dictation in Delivery Recovery and preserves your previous clipboard. Releasing the key later cannot trigger a delayed paste. Use Copy or Discard after checking the intended field.
+
+This prerelease also updates the bundled speech runtime dependencies, including Transformers 5.25.0, Hugging Face Hub 2.5.0 and httpx2 2.17.0.
+
 <a id="windows-0.1.14"></a>
 
 ### Windows 0.1.14 (2026-11-23)

@@ -4,12 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Presspeech for Windows - Private Local Dictation</title>
-    <meta name="description" content="Before opening Windows 0.1.14, read the model-download privacy decision: at first launch Setup asks before missing model downloads, telemetry and account tokens are disabled, and configured proxy and CA settings still apply.">
+    <meta name="description" content="Before opening Windows 0.1.15, read the model-download privacy decision: at first launch Setup asks before missing model downloads, telemetry and account tokens are disabled, and configured proxy and CA settings still apply.">
     <link rel="canonical" href="https://rcourtman.github.io/presspeech/windows.html">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <meta name="theme-color" content="#0d7f5f">
     <meta property="og:title" content="Presspeech for Windows - Private Local Dictation">
-    <meta property="og:description" content="Before opening Windows 0.1.14, read the model-download privacy decision: at first launch Setup asks before missing model downloads, telemetry and account tokens are disabled, and configured proxy and CA settings still apply.">
+    <meta property="og:description" content="Before opening Windows 0.1.15, read the model-download privacy decision: at first launch Setup asks before missing model downloads, telemetry and account tokens are disabled, and configured proxy and CA settings still apply.">
     <meta property="og:url" content="https://rcourtman.github.io/presspeech/windows.html">
     <meta property="og:image" content="https://raw.githubusercontent.com/rcourtman/presspeech/main/icon/social-preview.png">
     <meta property="og:image:type" content="image/png">
@@ -30,7 +30,7 @@
             "@type": "WebPage",
             "@id": "https://rcourtman.github.io/presspeech/windows.html#webpage",
             "url": "https://rcourtman.github.io/presspeech/windows.html",
-            "dateModified": "2026-11-23",
+            "dateModified": "2026-12-02",
             "mainEntity": "https://rcourtman.github.io/presspeech/windows.html#software"
           },
           {
@@ -41,8 +41,8 @@
             "operatingSystem": "Windows 11 x64 recommended; Windows 10 x64 only while the specific edition remains supported or is enrolled in applicable Extended Security Updates",
             "applicationCategory": "UtilitiesApplication",
             "applicationSubCategory": "Speech recognition, dictation, transcription",
-            "softwareVersion": "0.1.14",
-            "releaseNotes": "https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.14",
+            "softwareVersion": "0.1.15",
+            "releaseNotes": "https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.15",
             "installUrl": "https://rcourtman.github.io/presspeech/windows.html",
             "codeRepository": "https://github.com/rcourtman/presspeech/tree/main/windows",
             "license": "https://github.com/rcourtman/presspeech/blob/main/LICENSE",
@@ -85,15 +85,15 @@
         <span class="section-eyebrow">Windows prerelease</span>
         <h1>Private dictation on your Windows PC</h1>
         <p>Hold Right Alt or choose Press to toggle, speak, and release. Presspeech transcribes locally on your PC, verifies the original destination before automatic paste, and opens Delivery Recovery if the target cannot be confirmed. No account or cloud transcription.</p>
-        <p class="quiet" data-release-status>Current published Windows prerelease: 0.1.14. Install metadata updated <time datetime="2026-11-23">23 November 2026</time>.</p>
+        <p class="quiet" data-release-status>Current published Windows prerelease: 0.1.15. Install metadata updated <time datetime="2026-12-02">2 December 2026</time>.</p>
         <div class="actions">
-          <a class="button" href="#download-verify-run">Download and verify 0.1.14</a>
-          <a class="button secondary" href="https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.14">Release notes and checksum</a>
+          <a class="button" href="#download-verify-run">Download and verify 0.1.15</a>
+          <a class="button secondary" href="https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.15">Release notes and checksum</a>
           <a class="button secondary" href="getting-started.html">First dictation guide</a>
           <a class="button secondary" href="#assistant-install">Install with an assistant</a>
         </div>
         <div class="note" id="model-download-privacy">
-          <p><strong>Model download and privacy (Windows 0.1.14):</strong> Setup asks before downloading missing first-run speech models and offers <strong>Set Up Later</strong>. Bundled Hub telemetry and account-token authentication are disabled before imports, <code>hf-xet</code> is bypassed, and every inference file is rehashed against pinned SHA-256 digests before loading. Windows 0.1.14 uses pinned <code>huggingface-hub</code> 2.4.0 with <code>httpx2</code> 2.16.2 and default <code>trust_env=True</code>, so configured <code>HTTP_PROXY</code>, <code>HTTPS_PROXY</code>, <code>ALL_PROXY</code>, <code>NO_PROXY</code>, <code>SSL_CERT_FILE</code>, and <code>SSL_CERT_DIR</code> settings still apply. Review the trust of any TLS-inspecting HTTPS proxy before downloading. Dictation audio and transcripts are never sent. See the <a href="privacy.html#network-calls">version-specific network inventory</a>.</p>
+          <p><strong>Model download and privacy (Windows 0.1.15):</strong> Setup asks before downloading missing first-run speech models and offers <strong>Set Up Later</strong>. Bundled Hub telemetry and account-token authentication are disabled before imports, <code>hf-xet</code> is bypassed, and every inference file is rehashed against pinned SHA-256 digests before loading. Windows 0.1.15 uses pinned <code>huggingface-hub</code> 2.5.0 with <code>httpx2</code> 2.17.0 and default <code>trust_env=True</code>, so configured <code>HTTP_PROXY</code>, <code>HTTPS_PROXY</code>, <code>ALL_PROXY</code>, <code>NO_PROXY</code>, <code>SSL_CERT_FILE</code>, and <code>SSL_CERT_DIR</code> settings still apply. Review the trust of any TLS-inspecting HTTPS proxy before downloading. Dictation audio and transcripts are never sent. See the <a href="privacy.html#network-calls">version-specific network inventory</a>.</p>
         </div>
         <div class="note warn">
           <p><strong>This prerelease is not code-signed.</strong> Windows may show <strong>Unknown publisher</strong>, and managed PCs or Windows 11 Smart App Control may block it. <a href="https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions">Microsoft documents that Smart App Control has no per-app exception</a>. Verify the SHA-256 checksum from this repository before running the installer, and never bypass a policy block.</p>
@@ -126,12 +126,12 @@
           <ol class="steps">
             <li>
               <strong>Download the current installer and checksum</strong>
-              <p>Get <a href="https://github.com/rcourtman/presspeech/releases/download/windows-v0.1.14/Presspeech-Setup-0.1.14-x64.exe">Presspeech-Setup-0.1.14-x64.exe</a> and its <a href="https://github.com/rcourtman/presspeech/releases/download/windows-v0.1.14/Presspeech-Setup-0.1.14-x64.exe.sha256">published SHA-256 file</a> from the same GitHub release.</p>
+              <p>Get <a href="https://github.com/rcourtman/presspeech/releases/download/windows-v0.1.15/Presspeech-Setup-0.1.15-x64.exe">Presspeech-Setup-0.1.15-x64.exe</a> and its <a href="https://github.com/rcourtman/presspeech/releases/download/windows-v0.1.15/Presspeech-Setup-0.1.15-x64.exe.sha256">published SHA-256 file</a> from the same GitHub release.</p>
             </li>
             <li>
               <strong>Verify SHA-256 automatically</strong>
               <p>In PowerShell from your Downloads folder, validate the checksum file and compare it with the installer. Because both files come from the same release, the checksum confirms integrity rather than publisher identity.</p>
-              <pre><code>$installer = '.\Presspeech-Setup-0.1.14-x64.exe'
+              <pre><code>$installer = '.\Presspeech-Setup-0.1.15-x64.exe'
 $parts = (Get-Content -LiteralPath "$installer.sha256" -Raw).Trim() -split '\s+'
 if ($parts.Count -ne 2 -or
     $parts[0] -notmatch '^[0-9a-fA-F]{64}$' -or
@@ -148,9 +148,9 @@ if ($actual -ne $parts[0]) {
               <strong>Optionally verify the immutable release attestation</strong>
               <p>If you use an authenticated <a href="https://cli.github.com/">GitHub CLI</a>, you can also check GitHub's signed release attestation:</p>
               <pre><code>$ErrorActionPreference = 'Stop'
-gh release verify windows-v0.1.14 --repo rcourtman/presspeech
+gh release verify windows-v0.1.15 --repo rcourtman/presspeech
 if ($LASTEXITCODE -ne 0) { throw 'Release attestation failed; do not run the installer.' }
-gh release verify-asset windows-v0.1.14 $installer --repo rcourtman/presspeech
+gh release verify-asset windows-v0.1.15 $installer --repo rcourtman/presspeech
 if ($LASTEXITCODE -ne 0) { throw 'Installer attestation failed; do not run the installer.' }
 'Release and installer attestations verified.'</code></pre>
               <p>The success line prints only if both commands succeed. If either fails, stop and do not run the installer.</p>
@@ -160,8 +160,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Installer attestation failed; do not run the i
               <p>Because this build is unsigned, Microsoft Defender SmartScreen may show <strong>Windows protected your PC</strong>. Confirm the filename and verified hash before choosing <strong>More info → Run anyway</strong>. That applies only to SmartScreen reputation warnings, not <a href="https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions">Smart App Control</a> or administrator blocks.</p>
             </li>
             <li>
-              <strong>Decide whether to launch 0.1.14</strong>
-              <p>Downloading or installing without opening the app makes no network request. If you want to wait, clear the installer’s final <strong>Launch Presspeech</strong> checkbox (it starts checked by default) and do not open the app. If you choose to use 0.1.14 now, launch after reviewing the <a href="#model-download-privacy">model-download privacy note</a>. Setup asks before fetching missing first-run models.</p>
+              <strong>Decide whether to launch 0.1.15</strong>
+              <p>Downloading or installing without opening the app makes no network request. If you want to wait, clear the installer’s final <strong>Launch Presspeech</strong> checkbox (it starts checked by default) and do not open the app. If you choose to use 0.1.15 now, launch after reviewing the <a href="#model-download-privacy">model-download privacy note</a>. Setup asks before fetching missing first-run models.</p>
             </li>
           </ol>
           <p class="quiet">Why the warning? <a href="https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation">Microsoft explains that unsigned downloads start without publisher reputation</a>, so each new unsigned version may prompt again.</p>
@@ -254,8 +254,8 @@ Native qualification limits: Windows remains a prerelease. Physical microphone/i
       <section id="first-launch">
         <div class="wrap">
           <span class="section-eyebrow">First launch</span>
-          <h2>First launch of Windows 0.1.14</h2>
-          <p>Read the <a href="#model-download-privacy">model-download privacy note</a> before opening the app. Windows 0.1.14 asks before downloading missing first-run model files, and <strong>Set Up Later</strong> defers that request. A complete cached model loads offline.</p>
+          <h2>First launch of Windows 0.1.15</h2>
+          <p>Read the <a href="#model-download-privacy">model-download privacy note</a> before opening the app. Windows 0.1.15 asks before downloading missing first-run model files, and <strong>Set Up Later</strong> defers that request. A complete cached model loads offline.</p>
           <ol class="steps">
             <li><strong>Choose model preparation or defer</strong><p>With usable NVIDIA CUDA, the fresh default is multilingual Parakeet (~2.5 GB), with the smaller CPU model also offered. Without CUDA, the default is English-only Whisper base.en (~141 MiB). Other models remain available in Settings.</p></li>
             <li><strong>Choose input and dictation style</strong><p>Select your microphone and hotkey, and choose <strong>Hold to talk</strong> or <strong>Press to toggle</strong> in Setup. Right Alt is the default, or pick F8 if Right Alt acts as AltGr. A new profile starts with <strong>Start Presspeech with Windows</strong> off, while existing saved choices are kept.</p></li>
