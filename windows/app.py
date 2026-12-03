@@ -185,6 +185,8 @@ PACKAGE_SMOKE_IMPORTS = (
     ("huggingface_hub.utils", ("build_hf_headers",)),
     ("huggingface_hub.file_download", ("is_xet_available",)),
     ("model_integrity", ("MODEL_FILE_SHA256",)),
+    ("kernels", ("get_kernel",)),
+    ("soxr", ("resample",)),
     ("transformers", (
         "AutoModelForRNNT",
         "AutoModelForTDT",
@@ -199,7 +201,6 @@ PACKAGE_SMOKE_IMPORTS = (
     ("tokenizers", ("Tokenizer",)),
     ("safetensors", ("safe_open",)),
     ("librosa", ("resample",)),
-    ("soxr", ("resample",)),
     ("soundfile", ("SoundFile",)),
     ("comtypes", ()),
     ("comtypes.client", ("GetModule", "CreateObject")),

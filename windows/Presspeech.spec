@@ -5,7 +5,13 @@ import os
 import re
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metadata
+from PyInstaller.utils.hooks import (
+    collect_all,
+    collect_data_files,
+    collect_delvewheel_libs_directory,
+    collect_submodules,
+    copy_metadata,
+)
 
 
 ROOT = Path(SPECPATH)
@@ -42,6 +48,11 @@ for package in (
 # not become a first-launch-only ModuleNotFoundError in the frozen app.
 hiddenimports += collect_submodules("transformers.models", on_error="ignore")
 
+# Importing kernels reads its dependency manifest next to the packaged module.
+# The Windows soxr wheel loads its native dependency from a sibling directory.
+datas += collect_data_files("kernels")
+datas, binaries = collect_delvewheel_libs_directory("soxr", datas=datas, binaries=binaries)
+
 # Include distribution metadata for libraries that query importlib.metadata at
 # import time (notably httpx2/httpcore2/kernels, which lack PyInstaller hooks)
 # or via runtime dependency checks.
@@ -58,10 +69,7 @@ for distribution in (
     "faster-whisper",
     "ctranslate2",
 ):
-    try:
-        datas += copy_metadata(distribution)
-    except Exception:
-        pass
+    datas += copy_metadata(distribution)
 
 analysis = Analysis(
     [str(ROOT / "app.py")],

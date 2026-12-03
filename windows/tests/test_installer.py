@@ -24,6 +24,11 @@ class InstallerLifecycleTests(unittest.TestCase):
         self.assertIn('"httpcore2",', spec)
         self.assertIn('"kernels",', spec)
 
+    def test_package_collects_decoder_runtime_files(self):
+        spec = SPEC.read_text(encoding="utf-8")
+        self.assertIn('collect_data_files("kernels")', spec)
+        self.assertIn('collect_delvewheel_libs_directory("soxr",', spec)
+
     @staticmethod
     def setup_directives():
         directives = {}

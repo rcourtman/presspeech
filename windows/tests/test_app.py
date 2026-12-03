@@ -2312,7 +2312,7 @@ class TextRegressionTests(unittest.TestCase):
             [name for name, _symbols in app.PACKAGE_SMOKE_IMPORTS],
         )
         self.assertEqual(set(loaded), {
-            "comtypes", "comtypes.client", "ctranslate2", "faster_whisper", "librosa",
+            "comtypes", "comtypes.client", "ctranslate2", "faster_whisper", "kernels", "librosa",
             "hf_xet", "huggingface_hub.constants", "huggingface_hub.utils",
             "huggingface_hub.file_download",
             "model_integrity",
