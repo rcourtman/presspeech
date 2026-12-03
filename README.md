@@ -13,8 +13,7 @@
 **Hold a key, speak, let go — your words appear at the cursor.**
 
 Free, open-source dictation that runs entirely on your computer. No account,
-no subscription, and your voice never leaves your machine. A native Mac app
-for Apple Silicon, with a Windows preview.
+no subscription, and your voice never leaves your machine. Available for Apple Silicon Macs and x64 Windows PCs.
 
 <p align="center">
   <img src="icon/demo.svg" alt="Demo: hold Right Option, speak, and on release the sentence quickly lands at the cursor." width="900">
