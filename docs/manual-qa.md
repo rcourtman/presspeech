@@ -166,6 +166,20 @@ documented feedback route is unavailable to the users it asks to report.
 
 ## Windows Release Qualification
 
+**Windows 0.1.15 stable, 3 December 2026.** The
+[public release](https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.15)
+points to `14b83b8fa2842e097ce1230ced4ac984340e806e`.
+`Presspeech-Setup-0.1.15-x64.exe` is 1,718,597,595 bytes. SHA-256:
+`a4faac4641aa436cd2c2af638cc57717fba672e19fbf26061853ff8da19c57bc`.
+
+| Check | Observed result |
+| --- | --- |
+| Published installer and updater channel | Stable and immutable. The release job verified the tag, installer and sidecar against the release attestation. The installer is unsigned. Windows 0.1.14 and earlier require a manual upgrade. GitHub’s Latest release still points to the Mac app. |
+| Hotkey, paste and clipboard regressions | [Native Windows CI](https://github.com/rcourtman/presspeech/actions/runs/47001757920) ran 1,089 tests with one skip. Simulated late Right Alt release stayed on the recovery path, and the native clipboard tests passed. |
+| Packaged imports | The [first build](https://github.com/rcourtman/presspeech/actions/runs/46999135274) stopped at the frozen decoder import. The corrected [release run](https://github.com/rcourtman/presspeech/actions/runs/47003407737) bundled the required runtime files and passed the packaged import and privacy checks. |
+| Fresh install, upgrades and CPU decoder | Hosted x64 Windows passed fresh install and uninstall, upgrades from the pinned 0.1.11 and 0.1.12 installers, identical reinstall, startup and user-data preservation, and installed CPU warm-up and silence decoding. A direct 0.1.14 upgrade was outside that matrix. |
+| Physical input and target apps | No Windows test PC was available. Physical Right Alt, microphone dictation and paste into live Notepad, NVIDIA decoding, sleep/resume and remote-target paste remain unverified. |
+
 **Published artifact checked 2 December 2026.**
 <a data-historical-release="windows-v0.1.14" href="https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.14">Windows 0.1.14 (<code>Presspeech-Setup-0.1.14-x64.exe</code>)</a>,
 commit `dd5e2b6a727d33716cf4eaee892386e038edb5f5`, 1,716,567,846 bytes.
