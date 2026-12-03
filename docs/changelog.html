@@ -45,7 +45,7 @@
         <span class="section-eyebrow">Changelog</span>
         <h1>Presspeech changelog</h1>
         <p>Release history for the macOS and Windows apps, newest first. The two apps are released separately and have their own version numbers. Each entry links to its GitHub release, which has the complete notes and downloads.</p>
-        <p>Latest: <a href="#macos-0.3.13">macOS 0.3.13</a> (2 December 2026) and <a href="#windows-0.1.15">Windows 0.1.15</a> (2 December 2026).</p>
+        <p>Latest: <a href="#macos-0.3.13">macOS 0.3.13</a> (2 December 2026) and <a href="#windows-0.1.15">Windows 0.1.15</a> (3 December 2026).</p>
         <div class="actions">
           <a class="button" href="#macos">macOS releases</a>
           <a class="button secondary" href="#windows">Windows releases</a>
@@ -579,7 +579,7 @@ rm -f ~/Library/LaunchAgents/com.local.presspeech.plist</code></pre>
           <h2>Windows releases</h2>
           <article class="release" id="windows-0.1.15" aria-labelledby="windows-0.1.15-title">
             <h3 id="windows-0.1.15-title">Windows 0.1.15</h3>
-            <p class="release-meta"><time datetime="2026-12-02">2 December 2026</time> · <a href="https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.15">GitHub release</a></p>
+            <p class="release-meta"><time datetime="2026-12-03">3 December 2026</time> · <a href="https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.15">GitHub release</a></p>
             <blockquote><p><strong>Before launching Windows 0.1.15:</strong> Setup asks before the first missing model download and offers deferral; a complete cached model loads without a request. Model downloads use the network. This release disables bundled Hub telemetry and account-token authentication, but configured proxy and CA settings still apply. Review their trust before choosing a download. Dictation audio and transcripts are not sent in model requests. Read the <a href="https://rcourtman.github.io/presspeech/windows.html#model-download-privacy">Windows model-download privacy guide</a> before launching or clearing a working cache.</p></blockquote>
             <p>Stopping a recording with a modifier hotkey such as Right Alt now enforces the 500 ms release deadline. If the key is still held or its release is first observed after the deadline, Presspeech keeps the dictation in Delivery Recovery and preserves your previous clipboard. Releasing the key later cannot trigger a delayed paste. Use Copy or Discard after checking the intended field.</p>
             <p>Windows 0.1.15 is the first stable Windows release. The installer is unsigned. Windows may show Unknown publisher, and managed policy or Smart App Control may block installation. Verify the SHA-256 and respect any policy block.</p>

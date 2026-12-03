@@ -1098,7 +1098,7 @@ rm -f ~/Library/LaunchAgents/com.local.presspeech.plist
 
 <a id="windows-0.1.15"></a>
 
-### Windows 0.1.15 (2026-12-02)
+### Windows 0.1.15 (2026-12-03)
 
 [GitHub release](https://github.com/rcourtman/presspeech/releases/tag/windows-v0.1.15)
 

@@ -174,7 +174,7 @@ points to `14b83b8fa2842e097ce1230ced4ac984340e806e`.
 
 | Check | Observed result |
 | --- | --- |
-| Published installer and updater channel | Stable and immutable. The release job verified the tag, installer and sidecar against the release attestation. The installer is unsigned. Windows 0.1.14 and earlier require a manual upgrade. GitHub’s Latest release still points to the Mac app. |
+| Published installer and updater channel | Stable and immutable. The public installer and sidecar matched the release attestation and checksum. The downloaded executable has no Authenticode certificate table. The 0.1.14 updater ignored the published release metadata, and the stable updater accepted it. GitHub’s Latest release still points to the Mac app. |
 | Hotkey, paste and clipboard regressions | [Native Windows CI](https://github.com/rcourtman/presspeech/actions/runs/47001757920) ran 1,089 tests with one skip. Simulated late Right Alt release stayed on the recovery path, and the native clipboard tests passed. |
 | Packaged imports | The [first build](https://github.com/rcourtman/presspeech/actions/runs/46999135274) stopped at the frozen decoder import. The corrected [release run](https://github.com/rcourtman/presspeech/actions/runs/47003407737) bundled the required runtime files and passed the packaged import and privacy checks. |
 | Fresh install, upgrades and CPU decoder | Hosted x64 Windows passed fresh install and uninstall, upgrades from the pinned 0.1.11 and 0.1.12 installers, identical reinstall, startup and user-data preservation, and installed CPU warm-up and silence decoding. A direct 0.1.14 upgrade was outside that matrix. |
