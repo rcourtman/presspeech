@@ -108,7 +108,6 @@ let RECORDING_HUD_ANIMATE_OUT_SECONDS: TimeInterval = 0.08
 let RECORDING_HUD_BUSY_DELAY_SECONDS: TimeInterval = 0.25
 let DICTATION_NOTICE_HUD_SECONDS: TimeInterval = 4
 let DICTATION_ERROR_FLASH_SECONDS: TimeInterval = 1.5  // how long the menu-bar icon flags a dropped dictation before returning to idle
-let AUDIO_START_RETRY_DELAYS_SECONDS: [UInt64] = [1, 3, 8]
 let AUDIO_IDLE_STOP_DELAY_SECONDS: TimeInterval = 5
 let AUDIO_CONFIGURATION_CHANGE_SUPPRESSION_SECONDS: TimeInterval = 1
 let MODEL_DOWNLOAD_HEADROOM_BYTES: Int64 = 500 * 1024 * 1024
@@ -324,9 +323,23 @@ enum DictationNotice: Equatable {
     case insertionFailedWithoutHistory
     case transcriptionFailed
     case noTextToInsert
+    case microphoneStartFailed(detail: String)
     case noAudioCaptured
     case recordingTooShort
     case hotkeyInterrupted
+
+    // Keep device diagnostics in Setup. The HUD and menu only need a short
+    // recovery instruction, and a failed press must leave the shortcut live.
+    var microphoneRecoveryDetail: String? {
+        switch self {
+        case .microphoneStartFailed(let detail):
+            return detail
+        case .noAudioCaptured:
+            return "No microphone samples reached Presspeech. Choose another input, then try again; use System Settings → Sound → Input to check its level."
+        default:
+            return nil
+        }
+    }
 
     var statusTitle: String {
         switch self {
@@ -350,6 +363,8 @@ enum DictationNotice: Equatable {
             return "Transcription failed — try again"
         case .noTextToInsert:
             return "No text to insert — try again"
+        case .microphoneStartFailed:
+            return "Mic unavailable. Retry or choose Check Microphone."
         case .noAudioCaptured:
             return "No microphone audio — choose Check Microphone"
         case .recordingTooShort:
@@ -381,6 +396,8 @@ enum DictationNotice: Equatable {
             return "Transcription failed — try again"
         case .noTextToInsert:
             return "No text to insert — try again"
+        case .microphoneStartFailed:
+            return "Mic unavailable. Try again."
         case .noAudioCaptured:
             return "No mic audio — check setup"
         case .recordingTooShort:
@@ -412,6 +429,8 @@ enum DictationNotice: Equatable {
             return "Transcription failed. Try again."
         case .noTextToInsert:
             return "No text was available to insert. Try again."
+        case .microphoneStartFailed:
+            return "The microphone could not start. Try again or choose Check Microphone to select another input."
         case .noAudioCaptured:
             return "No microphone audio was captured. Choose Check Microphone in the Presspeech menu, select an input, then try again."
         case .recordingTooShort:
@@ -3498,8 +3517,8 @@ private enum PermissionRecheckTrigger: String, Equatable {
 /// Readiness polling stops at Ready, and a revoked Input Monitoring grant can
 /// leave the hotkey tap silent, so a later loss may never reach a press.
 /// Blocking tears down capture, the post-release tail and the hotkey tap, so
-/// re-check only while Ready and idle. Startup, a model switch, a cache reset
-/// and an audio restart clear Ready and re-evaluate grants when they finish.
+/// re-check only while Ready and idle. Startup, a model switch and a cache
+/// reset clear Ready and re-evaluate grants when they finish.
 private func shouldRecheckPermissionsWhileReady(trigger: PermissionRecheckTrigger,
                                                 isReady: Bool,
                                                 isRecording: Bool,
@@ -3564,52 +3583,18 @@ private enum AudioRouteChangeAction: Equatable {
     case ignore
     case rebuildMenuOnly
     case deferRefresh
-    case restartNow
+    case invalidateNow
 }
 
 private func audioRouteChangeAction(isTerminating: Bool,
-                                    isRestartingAudioInput: Bool,
                                     isCoreRuntimeReady: Bool,
                                     isRecording: Bool,
                                     isBusy: Bool,
                                     hasStartupTask: Bool) -> AudioRouteChangeAction {
-    guard !isTerminating, !isRestartingAudioInput else { return .ignore }
+    guard !isTerminating else { return .ignore }
     guard isCoreRuntimeReady else { return .rebuildMenuOnly }
     guard !isRecording, !isBusy, !hasStartupTask else { return .deferRefresh }
-    return .restartNow
-}
-
-/// At most one audio-only restart (a route change, an input change or a wake)
-/// is in flight. A startup attempt, which a model switch and a cache reset
-/// also make, supersedes it because that attempt starts audio input itself.
-/// A superseded restart's late success or failure must publish nothing:
-/// otherwise it could show Ready while the model is still loading.
-private struct AudioRestartOwnership {
-    private var lastAttempt = 0
-    private var currentAttempt: Int?
-
-    var isRestarting: Bool { currentAttempt != nil }
-
-    mutating func begin() -> Int {
-        lastAttempt += 1
-        currentAttempt = lastAttempt
-        return lastAttempt
-    }
-
-    func owns(_ attempt: Int) -> Bool {
-        currentAttempt == attempt
-    }
-
-    mutating func supersede() {
-        currentAttempt = nil
-    }
-
-    /// False for a superseded attempt, which must leave a newer restart alone.
-    mutating func end(_ attempt: Int) -> Bool {
-        guard owns(attempt) else { return false }
-        currentAttempt = nil
-        return true
-    }
+    return .invalidateNow
 }
 
 private func audioConfigurationChangeIsSuppressed(now: TimeInterval,
@@ -3621,7 +3606,7 @@ private func audioConfigurationChangeIsSuppressed(now: TimeInterval,
 private enum WakeRuntimeRecoveryAction: Equatable {
     case ignore
     case deferUntilIdle
-    case startAudioRuntime
+    case restoreHotkey
     case startFullStartup
 }
 
@@ -3641,18 +3626,16 @@ private func wakeRuntimeRecoveryAction(shouldResumeAfterWake: Bool,
                                        isSpeechModelReady: Bool) -> WakeRuntimeRecoveryAction {
     guard shouldResumeAfterWake, !isTerminating else { return .ignore }
     guard !hasStartupTask, !isBusy else { return .deferUntilIdle }
-    return isSpeechModelReady ? .startAudioRuntime : .startFullStartup
+    return isSpeechModelReady ? .restoreHotkey : .startFullStartup
 }
 
 private enum StartupFailureStage {
     case speechModel
-    case audioInput
     case hotkeyListener
 
     var statusTitle: String {
         switch self {
         case .speechModel: return "Speech model failed to load"
-        case .audioInput: return "Audio input failed to start"
         case .hotkeyListener: return "Hotkey listener failed to start"
         }
     }
@@ -3660,7 +3643,6 @@ private enum StartupFailureStage {
     var retryTitle: String {
         switch self {
         case .speechModel: return "Retry Loading Speech Model"
-        case .audioInput: return "Retry Audio Startup"
         case .hotkeyListener: return "Retry Hotkey Startup"
         }
     }
@@ -3824,49 +3806,13 @@ private func audioStartupErrorDescription(_ error: Error) -> String {
     return lines.joined(separator: "\n")
 }
 
-private func audioInputFailureDetail(errorDescription: String) -> String {
-    let lower = errorDescription.lowercased()
-    let looksLikeCoreAudioFailure = lower.contains("coreaudio")
-        || lower.contains("avfaudio")
-        || lower.contains("osstatus")
-        || lower.contains("kaustartio")
-    guard looksLikeCoreAudioFailure else { return errorDescription }
-
-    return """
-    \(errorDescription)
-
-    Presspeech rebuilt the audio engine and retried microphone startup, but CoreAudio is still refusing to start the input unit. If this began after sleep/wake or an audio-device change, restart CoreAudio with sudo killall coreaudiod or reboot the Mac, then retry audio startup.
-    """
-}
-
-private func startupFailureDetail(stage: StartupFailureStage, errorDescription: String) -> String {
+private func startupFailureDetail(stage: StartupFailureStage, error: Error) -> String {
     switch stage {
     case .speechModel:
-        return speechModelFailureDetail(errorDescription: errorDescription)
-    case .audioInput:
-        return audioInputFailureDetail(errorDescription: errorDescription)
+        return speechModelFailureDetail(errorDescription: error.localizedDescription)
     case .hotkeyListener:
-        return errorDescription
+        return error.localizedDescription
     }
-}
-
-private func startupFailureDetail(stage: StartupFailureStage, error: Error) -> String {
-    let errorDescription = stage == .audioInput
-        ? audioStartupErrorDescription(error)
-        : error.localizedDescription
-    return startupFailureDetail(stage: stage, errorDescription: errorDescription)
-}
-
-private func audioStartupRetryDelaySeconds(afterFailedAttempt failedAttempt: Int,
-                                           retryDelays: [UInt64] = AUDIO_START_RETRY_DELAYS_SECONDS) -> UInt64? {
-    guard failedAttempt > 0, failedAttempt <= retryDelays.count else { return nil }
-    return retryDelays[failedAttempt - 1]
-}
-
-private func audioStartupRetryStatusTitle(nextAttempt: Int,
-                                          totalAttempts: Int,
-                                          delaySeconds: UInt64) -> String {
-    "Audio input failed; retrying in \(delaySeconds)s (\(nextAttempt)/\(totalAttempts))…"
 }
 
 private struct SetupChecklistRowState: Equatable {
@@ -4018,7 +3964,7 @@ private func setupChecklistAnnouncement(
             }
             return "\(title) needs attention. Choose \(current.buttonTitle ?? "Retry") in Setup Checklist."
         case "Check input":
-            return "No microphone audio reached Presspeech. Choose another input in Setup Checklist."
+            return "Check microphone input. Try again or choose another input in Setup Checklist."
         default:
             // Loading, starting, waiting, and download-progress changes are
             // intentionally silent; the visible checklist still updates.
@@ -4385,21 +4331,14 @@ private func speechModelSetupRowState(profile: SpeechModelProfile,
 private func audioInputSetupRowState(isSpeechModelReady: Bool,
                                      isCoreRuntimeReady: Bool,
                                      isStartupInProgress: Bool,
-                                     startupStatusTitle: String = "Starting audio input…",
-                                     failure: StartupFailure?,
+                                     startupStatusTitle: String = "Finishing setup…",
+                                     notice: DictationNotice? = nil,
                                      configuredDetail: String = "Audio input is configured. Once available, choose Try Dictation to confirm sound reaches Presspeech.",
-                                     savedInputUnavailable: Bool = false,
-                                     lastCaptureHadNoSamples: Bool = false) -> SetupChecklistRowState {
-    if let failure, failure.stage == .audioInput {
-        return SetupChecklistRowState(detail: failure.detail,
-                                      status: "Needs retry",
-                                      buttonTitle: "Retry")
-    }
-    if lastCaptureHadNoSamples {
-        return SetupChecklistRowState(
-            detail: "No microphone samples reached Presspeech. Choose another input, then try again; use System Settings → Sound → Input to check its level.",
-            status: "Check input",
-            buttonTitle: "Choose…")
+                                     savedInputUnavailable: Bool = false) -> SetupChecklistRowState {
+    if let detail = notice?.microphoneRecoveryDetail {
+        return SetupChecklistRowState(detail: detail,
+                                      status: "Check input",
+                                      buttonTitle: "Choose…")
     }
     if isCoreRuntimeReady {
         return SetupChecklistRowState(detail: configuredDetail,
@@ -4416,7 +4355,7 @@ private func audioInputSetupRowState(isSpeechModelReady: Bool,
                                       status: "Starting",
                                       buttonTitle: nil)
     }
-    return SetupChecklistRowState(detail: "Audio input starts before dictation can begin.",
+    return SetupChecklistRowState(detail: "The microphone starts when you begin dictation.",
                                   status: "Waiting",
                                   buttonTitle: nil)
 }
@@ -4434,7 +4373,7 @@ private func hotkeySetupRowState(isReady: Bool,
 
     let verb = triggerMode == .hold ? "Hold" : "Press"
     if !isReady {
-        return SetupChecklistRowState(detail: "Available after the model, audio input, and permissions are ready.",
+        return SetupChecklistRowState(detail: "Available after the model loads and permissions are granted.",
                                       status: "Waiting",
                                       buttonTitle: nil)
     }
@@ -4501,13 +4440,8 @@ private func setupChecklistTipText(snapshot: SetupChecklistSnapshot,
         break
     }
 
-    switch snapshot.audioInput.status {
-    case "Needs retry":
-        return "Choose Retry beside Audio input to try audio setup again."
-    case "Check input":
-        return "Choose another microphone beside Audio input, then try again."
-    default:
-        break
+    if snapshot.audioInput.status == "Check input" {
+        return "Try dictating again or choose another microphone beside Audio input."
     }
 
     if let missingPermission = snapshot.permissions.first(where: { $0.status == "Missing" }) {
@@ -4732,7 +4666,7 @@ final class Permissions {
             if status == .denied {
                 openSettingsPane("Privacy_Microphone")
             } else {
-                AVCaptureDevice.requestAccess(for: .audio) { granted in
+                AVCaptureDevice.requestAccess(for: .audio) { @Sendable granted in
                     log("Microphone request: granted=\(granted)")
                 }
             }
@@ -5571,25 +5505,6 @@ func currentDefaultInputDevice() -> AudioDeviceID? {
     return device
 }
 
-func audioDeviceTransportType(_ device: AudioDeviceID) -> UInt32? {
-    var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyTransportType,
-                                             mScope: kAudioObjectPropertyScopeGlobal,
-                                             mElement: kAudioObjectPropertyElementMain)
-    var transport = UInt32(0)
-    var size = UInt32(MemoryLayout<UInt32>.size)
-    guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &transport) == noErr else {
-        return nil
-    }
-    return transport
-}
-
-/// Only wired inputs are prepared ahead. Opening a Bluetooth or wireless
-/// input's audio unit could change how that device behaves for other audio
-/// (for example a headset's call profile), so those keep the cold path.
-func inputTransportAllowsIdlePreparation(_ transport: UInt32?) -> Bool {
-    transport == kAudioDeviceTransportTypeBuiltIn || transport == kAudioDeviceTransportTypeUSB
-}
-
 /// A prepared graph is used only if a fresh build would match it.
 func preparedInputGraphIsCurrent(preparedPreference: String,
                                  requestedPreference: String,
@@ -5622,7 +5537,7 @@ func preparedInputGraphIsCurrent(preparedPreference: String,
 // the engine-open flag,
 // AND the converter trio (`converter`, `converterInputFormat`,
 // `manuallyMixInputToMono`). The trio is written on the main thread
-// in startEngine/stopEngine and read in handleTap on AVFoundation's
+// in startRecording/stopEngine and read in handleTap on AVFoundation's
 // render thread; removeTap(onBus:) does NOT wait for in-flight tap
 // callbacks, so an unlocked read could race stopEngine nil-ing the
 // converter (an unsynchronised ARC pointer read — potential
@@ -5765,10 +5680,10 @@ private enum AudioCaptureStartupError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .targetFormatUnavailable:
-            return "Presspeech couldn't create its required 16 kHz mono capture format. Retry audio startup; if this persists, copy diagnostics and report the failure."
+            return "Presspeech couldn't create its required 16 kHz mono capture format. Try dictating again. If this persists, copy diagnostics and report the failure."
         case .conversionUnavailable(let sampleRate, let channelCount):
             let rate = sampleRate.isFinite ? String(format: "%.0f", sampleRate) : "unknown"
-            return "Presspeech can't convert the selected microphone's audio format (\(rate) Hz, \(channelCount) ch) to 16 kHz mono. Choose another microphone or change this device's format in Audio MIDI Setup, then retry audio startup."
+            return "Presspeech can't convert the selected microphone's audio format (\(rate) Hz, \(channelCount) ch) to 16 kHz mono. Choose another microphone or change this device's format in Audio MIDI Setup, then try dictating again."
         }
     }
 }
@@ -5827,6 +5742,17 @@ func writeMonoMix(channels: UnsafePointer<UnsafeMutablePointer<Float>>,
     }
 }
 
+// AVAudioIOUnit can still have property notifications queued after a failed
+// start. Keep the stopped, tap-free engine alive briefly instead of releasing
+// it on the same stack as the failure. This is a grace period, not a barrier
+// on AVFAudio's private queue. See #97.
+private func retireFailedAudioEngine(_ engine: AnyObject,
+                                     enqueue: (DispatchWorkItem) -> Void = {
+                                         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: $0)
+                                     }) {
+    enqueue(DispatchWorkItem { withExtendedLifetime(engine) {} })
+}
+
 final class AudioCapture: @unchecked Sendable {
     private var engine = AVAudioEngine()
     private var converter: AVAudioConverter?
@@ -5847,7 +5773,7 @@ final class AudioCapture: @unchecked Sendable {
     private var configurationObserver: NSObjectProtocol?
     /// Node, converter and tap are in place on `engine` (started or not).
     private var inputGraphBuilt = false
-    /// A graph built while idle, with no I/O running: the device is not
+    /// Only the debug latency benchmark prepares a graph. The device is not
     /// started, so the microphone and its recording indicator stay off until
     /// a press calls `engine.start()`. Main thread only, like `engine`.
     private var preparedGraph: PreparedInputGraph?
@@ -5886,37 +5812,25 @@ final class AudioCapture: @unchecked Sendable {
         return firstRecordingBufferAt != 0 ? firstRecordingBufferAt : nil
     }
 
-    func startEngine(inputDevicePreference: String = "",
-                     recordingImmediately: Bool = false) throws {
+    // Only an explicit dictation request may open the input device.
+    func startRecording(inputDevicePreference: String = "") throws {
         if isEngineStarted {
-            if recordingImmediately {
-                beginRecording()
-            }
+            beginRecording()
             return
         }
 
         let usedPreparedGraph = takePreparedInputGraph(matching: inputDevicePreference)
-        if !usedPreparedGraph {
-            try buildInputGraph(inputDevicePreference: inputDevicePreference)
-        }
-        if recordingImmediately {
-            lock.lock()
-            recordingGeneration &+= 1
-            firstRecordingBufferAt = 0
-            samples.removeAll(keepingCapacity: true)
-            latestLevel = 0
-            latestLevelSequence &+= 1
-            latestCallbackStartedAt = 0
-            peakRMS = 0
-            _isRunning = true
-            lock.unlock()
-        }
-
-        let deviceStartBegan = monotonicNanoseconds()
+        let deviceStartBegan: UInt64
         do {
+            if !usedPreparedGraph {
+                try buildInputGraph(inputDevicePreference: inputDevicePreference)
+            }
+            beginRecording()
+            deviceStartBegan = monotonicNanoseconds()
             try engine.start()
         } catch {
-            tearDownInputGraph()
+            clearStoppedCaptureState()
+            tearDownInputGraph(failedStart: true)
             throw error
         }
         let deviceStartNanoseconds = monotonicNanoseconds() - deviceStartBegan
@@ -5985,7 +5899,7 @@ final class AudioCapture: @unchecked Sendable {
         return inputFormat
     }
 
-    private func tearDownInputGraph() {
+    private func tearDownInputGraph(failedStart: Bool = false) {
         removePreparedConfigurationObserver()
         preparedGraph = nil
         if inputGraphBuilt {
@@ -5993,15 +5907,16 @@ final class AudioCapture: @unchecked Sendable {
             inputGraphBuilt = false
         }
         clearConverterState()
-        resetEngineInstance()
+        resetEngineInstance(failedStart: failedStart)
     }
 
     var hasPreparedInputGraph: Bool { preparedGraph != nil }
 
+    #if DEBUG
     /// Builds, while idle, the graph a cold press would otherwise build first
     /// (~70–100 ms), and prepares the engine without starting it. The input
     /// device is not started, so nothing is captured and the microphone
-    /// indicator stays off. Callers limit this to built-in and USB inputs.
+    /// indicator stays off. Only the opt-in latency benchmark uses this path.
     func prepareInputGraph(inputDevicePreference: String) {
         guard !isEngineStarted, !inputGraphBuilt else { return }
         do {
@@ -6024,6 +5939,7 @@ final class AudioCapture: @unchecked Sendable {
             log("AudioCapture: input graph not prepared: \(privacySafeErrorLogDetail(error))")
         }
     }
+    #endif
 
     func discardPreparedInputGraph(reason: String) {
         guard preparedGraph != nil, !isEngineStarted else { return }
@@ -6063,20 +5979,11 @@ final class AudioCapture: @unchecked Sendable {
         }
     }
 
-    func startRecording(inputDevicePreference: String = "") throws {
-        if isEngineStarted {
-            beginRecording()
-            return
-        }
-        try startEngine(inputDevicePreference: inputDevicePreference,
-                        recordingImmediately: true)
-    }
-
     func stopEngine() {
         removeConfigurationObserver()
         clearStoppedCaptureState()
         // A prepared graph goes too: every caller wants the input fully
-        // released (idle close, route restart, failure, termination).
+        // released (idle close, route change, failure, termination).
         guard inputGraphBuilt else { return }
         tearDownInputGraph()
     }
@@ -6111,13 +6018,20 @@ final class AudioCapture: @unchecked Sendable {
         lock.unlock()
     }
 
-    private func resetEngineInstance() {
+    private func resetEngineInstance(failedStart: Bool) {
         engine.stop()
-        engine.reset()
+        if failedStart {
+            // A failed graph is never reused. Avoid another reset notification
+            // during teardown and let retries start with a fresh engine.
+            retireFailedAudioEngine(engine)
+            log("AudioCapture: engine retired after failed start")
+        } else {
+            engine.reset()
+        }
         engine = AVAudioEngine()
     }
 
-    func beginRecording() {
+    private func beginRecording() {
         lock.lock(); defer { lock.unlock() }
         recordingGeneration &+= 1
         firstRecordingBufferAt = 0
@@ -11324,11 +11238,6 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
     private var maxDurationWorkItem: DispatchWorkItem?
     private var postReleaseCaptureWorkItem: DispatchWorkItem?
     private var audioIdleStopWorkItem: DispatchWorkItem?
-    private var audioRestart = AudioRestartOwnership()
-    /// Cancelled when superseded, so its remaining retries never touch the
-    /// engine that the newer startup attempt now owns.
-    private var audioRestartTask: Task<Void, Never>?
-    private var isRestartingAudioInput: Bool { audioRestart.isRestarting }
     private var pendingAudioRouteRefresh = false
     private var audioConfigurationChangeSuppressedUntil: TimeInterval?
     private var workspacePowerObservers: [NSObjectProtocol] = []
@@ -11512,7 +11421,6 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
 
         rebuildMenu()
         startUpdateCheckLoop()
-        prepareIdleAudioInputGraph()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -11859,12 +11767,9 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
 
         prepareForStartupAttempt()
 
-        // Load ASR FIRST, then audio + hotkey. Reversing this order
-        // makes the first-launch CoreML compile of the ANE Encoder
-        // hang. The bench under experiments/swift-bench/ never opens
-        // an audio session so it doesn't see this.
+        // Load the model before enabling dictation. Opening an audio session
+        // first can hang the initial Core ML compile of the ANE encoder.
         startupTask = Task { @MainActor [self] in
-            var stage = StartupFailureStage.speechModel
             defer {
                 startupTask = nil
                 rebuildMenu()
@@ -11892,21 +11797,13 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
                     return
                 }
 
-                stage = .audioInput
-                startupStatusTitle = "Starting audio input…"
-                rebuildMenu()
-
-                try await startAudioInputWithRetries(reason: reason,
-                                                     initialStatusTitle: "Starting audio input…")
-                guard !Task.isCancelled, !isTerminating else { return }
-
                 isCoreRuntimeReady = true
                 startupFailure = nil
                 startupStatusTitle = "Finishing setup…"
                 completeReadinessIfPossible(reason: reason)
             } catch {
                 guard !Task.isCancelled, !isTerminating else { return }
-                recordStartupFailure(stage: stage, error: error, reason: reason,
+                recordStartupFailure(stage: .speechModel, error: error, reason: reason,
                                      speechModelSwitchAttempt: switchAttempt)
             }
         }
@@ -11930,9 +11827,6 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
         recordingPasteTarget = nil
         recordingToggleStopModifiers = []
         pendingAudioRouteRefresh = false
-        audioRestartTask?.cancel()
-        audioRestartTask = nil
-        audioRestart.supersede()
         shouldResumeRuntimeAfterWake = false
         didLogDeferredWakeRecovery = false
         startupFailure = nil
@@ -12044,52 +11938,6 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
         rebuildMenu()
     }
 
-    private func startAudioInputWithRetries(reason: String,
-                                            initialStatusTitle: String) async throws {
-        let totalAttempts = AUDIO_START_RETRY_DELAYS_SECONDS.count + 1
-        var lastError: Error?
-
-        for attempt in 1...totalAttempts {
-            try Task.checkCancellation()
-            guard !isTerminating else { throw CancellationError() }
-
-            startupStatusTitle = attempt == 1
-                ? initialStatusTitle
-                : "Starting audio input… (\(attempt)/\(totalAttempts))"
-            rebuildMenu()
-
-            do {
-                didTouchAudioEngine = true
-                suppressAudioConfigurationChangesFromAppEngineUpdate()
-                try audio.startEngine(inputDevicePreference: settings.inputDevice)
-                stopAudioEngineImmediately()
-                return
-            } catch {
-                lastError = error
-                stopAudioEngineImmediately()
-                log("audio startup attempt \(attempt)/\(totalAttempts) failed (\(reason)): \(privacySafeErrorLogDetail(error))")
-
-                // A nil converter must fail readiness rather than publish an
-                // engine that silently drops every buffer. Still retain the
-                // existing bounded retries: an input route can be transiently
-                // unsettled while CoreAudio rebuilds the graph.
-                guard let delay = audioStartupRetryDelaySeconds(afterFailedAttempt: attempt) else {
-                    throw error
-                }
-
-                startupStatusTitle = audioStartupRetryStatusTitle(nextAttempt: attempt + 1,
-                                                                  totalAttempts: totalAttempts,
-                                                                  delaySeconds: delay)
-                rebuildMenu()
-                try await Task.sleep(nanoseconds: delay * 1_000_000_000)
-            }
-        }
-
-        if let lastError {
-            throw lastError
-        }
-    }
-
     // MARK: - Sleep/wake runtime recovery
 
     private func handleSystemWillSleep() {
@@ -12164,61 +12012,18 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
                 log("system wake recovery deferred until idle")
             }
             rebuildMenu()
-        case .startAudioRuntime:
+        case .restoreHotkey:
             shouldResumeRuntimeAfterWake = false
             didLogDeferredWakeRecovery = false
-            startAudioRuntimeAfterWake(reason: reason)
+            isCoreRuntimeReady = true
+            startupFailure = nil
+            startupStatusTitle = "Restoring shortcut…"
+            log("wake: restoring hotkey without opening input")
+            completeReadinessIfPossible(reason: reason)
         case .startFullStartup:
             shouldResumeRuntimeAfterWake = false
             didLogDeferredWakeRecovery = false
             startStartup(reason: reason)
-        }
-    }
-
-    private func startAudioRuntimeAfterWake(reason: String) {
-        guard !isRestartingAudioInput else {
-            return
-        }
-        guard startupTask == nil, !isBusy, !isTerminating else {
-            shouldResumeRuntimeAfterWake = true
-            recoverRuntimeAfterWakeIfNeeded(reason: reason)
-            return
-        }
-
-        isReady = false
-        isCoreRuntimeReady = false
-        isRecording = false
-        pendingAudioRouteRefresh = false
-        let attempt = audioRestart.begin()
-        startupFailure = nil
-        startupStatusTitle = "Restarting audio input…"
-        hotkey.onPress = nil
-        hotkey.onRelease = nil
-        hotkey.onCancel = nil
-        hotkey.onTapInterrupted = nil
-        hotkey.isRecordingActive = nil
-        hotkey.recordingStartBlocker = nil
-        hotkey.resetToggleState()
-        hotkey.stop()
-        stopAudioEngineImmediately()
-        setMenuBarState(.loading)
-        rebuildMenu()
-
-        audioRestartTask = Task { @MainActor in
-            defer {
-                if audioRestart.end(attempt) { audioRestartTask = nil }
-            }
-            do {
-                try await startAudioInputWithRetries(reason: reason,
-                                                     initialStatusTitle: "Restarting audio input…")
-                guard audioRestart.owns(attempt), !isTerminating else { return }
-                isCoreRuntimeReady = true
-                startupStatusTitle = "Finishing setup…"
-                completeReadinessIfPossible(reason: reason)
-            } catch {
-                guard audioRestart.owns(attempt), !isTerminating else { return }
-                recordStartupFailure(stage: .audioInput, error: error, reason: reason)
-            }
         }
     }
 
@@ -12299,8 +12104,7 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
             isTerminating: isTerminating,
             isRuntimeTransitionInProgress: startupTask != nil
                 || isSwitchingSpeechModel
-                || isResettingSpeechModelCache
-                || isRestartingAudioInput,
+                || isResettingSpeechModelCache,
             isStatusMenuOpen: openStatusMenu != nil
         ) else { return }
         let missing = missingPermissions()
@@ -12901,6 +12705,7 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
             if timing.engineWasCold {
                 suppressAudioConfigurationChangesFromAppEngineUpdate()
             }
+            log("dictation: requesting microphone")
             try audio.startRecording(inputDevicePreference: settings.inputDevice)
             timing.engineStartedAt = monotonicNanoseconds()
             if timing.engineWasCold {
@@ -12910,7 +12715,10 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
         } catch {
             recordingPasteTarget = nil
             stopAudioEngineImmediately()
-            recordStartupFailure(stage: .audioInput, error: error, reason: "hotkey press")
+            hotkey.resetToggleState()
+            log("dictation: microphone start failed \(privacySafeErrorLogDetail(error))")
+            signalDictationFailure(.microphoneStartFailed(detail: audioStartupErrorDescription(error)))
+            rebuildMenu()
             return
         }
         recordingPasteTarget = pasteTarget
@@ -13250,9 +13058,9 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
                 setMenuBarState(.idle)
             }
             rebuildMenu()
-            let didRestartAudio = runDeferredAudioRouteRefreshIfNeeded()
+            let didInvalidateInput = runDeferredAudioRouteRefreshIfNeeded()
             recoverRuntimeAfterWakeIfNeeded(reason: "transcription finished after wake")
-            if !didRestartAudio {
+            if !didInvalidateInput {
                 scheduleAudioIdleStop(reason: "recording finished")
             }
         }
@@ -13280,10 +13088,10 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
         setMenuBarState(.idle)
         rebuildMenu()
         log("recording canceled (\(reason))")
-        let didRestartAudio = runDeferredRefresh
+        let didInvalidateInput = runDeferredRefresh
             ? runDeferredAudioRouteRefreshIfNeeded()
             : false
-        if !didRestartAudio {
+        if !didInvalidateInput {
             scheduleAudioIdleStop(reason: reason)
         }
     }
@@ -14094,7 +13902,7 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
         menu.addItem(buildMenuBarVisibilityItem())
         menu.addItem(.separator())
 
-        if dictationNotice == .noAudioCaptured {
+        if dictationNotice?.microphoneRecoveryDetail != nil {
             menu.addItem(buildMicrophoneRecoveryItem())
         }
 
@@ -14169,7 +13977,7 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
         dictationControl.toolTip = controlState.help
         menu.addItem(dictationControl)
 
-        if dictationNotice == .noAudioCaptured {
+        if dictationNotice?.microphoneRecoveryDetail != nil {
             menu.addItem(buildMicrophoneRecoveryItem())
         }
 
@@ -14413,7 +14221,7 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
             hotkeyName: hotkey.hotkey.name,
             startupFailure: startupFailure,
             requiresInitialDownloadChoice: initialSpeechModelDownloadChoiceIsRequired,
-            isStartupInProgress: startupTask != nil || isRestartingAudioInput || isSwitchingSpeechModel,
+            isStartupInProgress: startupTask != nil || isSwitchingSpeechModel,
             startupStatusTitle: startupStatusTitle,
             isCoreRuntimeReady: isCoreRuntimeReady,
             permissionReadinessTitle: missingPermissionsMenuStatusTitle()
@@ -14447,7 +14255,7 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
 
         let startupText = diagnosticStartupSummary(
             failure: startupFailure,
-            startupInProgress: startupTask != nil || isRestartingAudioInput || isSwitchingSpeechModel,
+            startupInProgress: startupTask != nil || isSwitchingSpeechModel,
             startupStatusTitle: startupStatusTitle,
             coreRuntimeReady: isCoreRuntimeReady
         )
@@ -14793,13 +14601,12 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
             audioInput: audioInputSetupRowState(
                 isSpeechModelReady: isSpeechModelReady,
                 isCoreRuntimeReady: isCoreRuntimeReady,
-                isStartupInProgress: startupTask != nil || isRestartingAudioInput,
+                isStartupInProgress: startupTask != nil,
                 startupStatusTitle: startupStatusTitle,
-                failure: startupFailure,
+                notice: dictationNotice,
                 configuredDetail: audioInputDetail,
                 savedInputUnavailable: normalizedInputDevicePreference(savedAudioInput) != nil
-                    && audioInputDevice(matching: savedAudioInput, in: audioInputDevices) == nil,
-                lastCaptureHadNoSamples: dictationNotice == .noAudioCaptured),
+                    && audioInputDevice(matching: savedAudioInput, in: audioInputDevices) == nil),
             permissions: permissions,
             hotkey: hotkeySetupRowState(
                 isReady: isReady,
@@ -14845,9 +14652,7 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
               updateSetupChecklistRow(title: "Audio input",
                                       state: snapshot.audioInput,
                                       identifier: "audio-input",
-                                      action: snapshot.audioInput.buttonTitle == "Choose…"
-                                          ? #selector(showInputDevicesFromSetupClicked(_:))
-                                          : #selector(retryStartupFromSetupClicked(_:)),
+                                      action: #selector(showInputDevicesFromSetupClicked(_:)),
                                       in: root) else { return false }
 
         for permission in snapshot.permissions {
@@ -15000,9 +14805,7 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
             title: "Audio input",
             state: snapshot.audioInput,
             identifier: "audio-input",
-            action: snapshot.audioInput.buttonTitle == "Choose…"
-                ? #selector(showInputDevicesFromSetupClicked(_:))
-                : #selector(retryStartupFromSetupClicked(_:))))
+            action: #selector(showInputDevicesFromSetupClicked(_:))))
 
         for permission in snapshot.permissions {
             let permissionName = permission.permission.displayName()
@@ -15924,17 +15727,13 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
         guard !isRecording, !isBusy, !isTerminating,
               let preference = sender.representedObject as? String else { return }
 
-        if dictationNotice == .noAudioCaptured {
+        if dictationNotice?.microphoneRecoveryDetail != nil {
             clearDictationNotice()
         }
         settings.inputDevice = preference
         let logLabel = privacySafeInputSelectionLogLabel(preference)
         log("input device selected: \(logLabel)")
-        restartAudioForInputDeviceChange()
-    }
-
-    private func restartAudioForInputDeviceChange() {
-        restartAudioInput(reason: "input device change")
+        invalidateAudioInput(reason: "input device change")
     }
 
     private func suppressAudioConfigurationChangesFromAppEngineUpdate() {
@@ -15988,20 +15787,6 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
         if wasEngineStarted {
             log("AudioCapture: idle audio input closed (\(reason))")
         }
-        prepareIdleAudioInputGraph()
-    }
-
-    /// Build the next press's input graph now, leaving the device stopped, so
-    /// a cold press only has to start the microphone. Wired inputs only.
-    private func prepareIdleAudioInputGraph() {
-        guard ISOLATED_QA_MODE == nil, isReady, !isRecording, !isBusy, !isTerminating,
-              !audio.isEngineStarted, !audio.hasPreparedInputGraph,
-              missingPermissions().isEmpty else { return }
-        // Resolve the device the graph would bind, the same way
-        // applyInputDevicePreference falls back to the system default.
-        guard let device = audioInputDevice(matching: settings.inputDevice)?.id ?? currentDefaultInputDevice(),
-              inputTransportAllowsIdlePreparation(audioDeviceTransportType(device)) else { return }
-        audio.prepareInputGraph(inputDevicePreference: settings.inputDevice)
     }
 
     private func handleAudioConfigurationChange() {
@@ -16011,7 +15796,6 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
         }
 
         switch audioRouteChangeAction(isTerminating: isTerminating,
-                                      isRestartingAudioInput: isRestartingAudioInput,
                                       isCoreRuntimeReady: isCoreRuntimeReady,
                                       isRecording: isRecording,
                                       isBusy: isBusy,
@@ -16026,10 +15810,9 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
             pendingAudioRouteRefresh = true
             log("AudioCapture: audio route refresh deferred")
             rebuildMenu()
-        case .restartNow:
+        case .invalidateNow:
             log("AudioCapture: audio configuration changed")
-            rebuildMenu()
-            restartAudioInput(reason: "audio configuration change")
+            invalidateAudioInput(reason: "audio configuration change")
         }
     }
 
@@ -16038,47 +15821,18 @@ final class PresspeechApp: NSObject, NSApplicationDelegate, NSWindowDelegate, NS
         guard pendingAudioRouteRefresh,
               !isRecording, !isBusy, startupTask == nil, isCoreRuntimeReady, !isTerminating else { return false }
         pendingAudioRouteRefresh = false
-        restartAudioInput(reason: "deferred audio configuration change")
+        invalidateAudioInput(reason: "deferred audio configuration change")
         return true
     }
 
-    private func restartAudioInput(reason: String) {
-        guard !isRestartingAudioInput else { return }
-        guard isCoreRuntimeReady else {
-            rebuildMenu()
-            return
-        }
-
+    // The next press resolves the current input. Never probe a device on a
+    // route notification, which can arrive while Core Audio is waking up.
+    private func invalidateAudioInput(reason: String) {
+        guard !isTerminating else { return }
         pendingAudioRouteRefresh = false
-        let attempt = audioRestart.begin()
-        isReady = false
-        isRecording = false
-        isBusy = false
-        hotkey.stop()
-        setMenuBarState(.loading)
-        rebuildMenu()
         stopAudioEngineImmediately()
-
-        audioRestartTask = Task { @MainActor in
-            defer {
-                if audioRestart.end(attempt) { audioRestartTask = nil }
-            }
-            do {
-                try await startAudioInputWithRetries(reason: reason,
-                                                     initialStatusTitle: "Restarting audio input…")
-                guard audioRestart.owns(attempt) else { return }
-                isCoreRuntimeReady = true
-                completeReadinessIfPossible(reason: reason)
-            } catch {
-                guard audioRestart.owns(attempt) else { return }
-                isCoreRuntimeReady = false
-                isReady = false
-                isRecording = false
-                isBusy = false
-                hotkey.stop()
-                recordStartupFailure(stage: .audioInput, error: error, reason: reason)
-            }
-        }
+        log("AudioCapture: input invalidated (\(reason))")
+        rebuildMenu()
     }
 
     private func buildCorrectionsItem() -> NSMenuItem {
@@ -19690,19 +19444,6 @@ private enum PresspeechSelfTest {
             try expect(isCurrent(preparedFormat: silent, currentFormat: silent), equals: false,
                        "a zero-rate format from a vanished device must rebuild")
         }
-
-        try expect(inputTransportAllowsIdlePreparation(kAudioDeviceTransportTypeBuiltIn), equals: true,
-                   "the built-in microphone can be prepared ahead")
-        try expect(inputTransportAllowsIdlePreparation(kAudioDeviceTransportTypeUSB), equals: true,
-                   "a USB microphone can be prepared ahead")
-        for transport in [kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE,
-                          kAudioDeviceTransportTypeAggregate, kAudioDeviceTransportTypeVirtual,
-                          kAudioDeviceTransportTypeAirPlay, kAudioDeviceTransportTypeContinuityCaptureWireless] {
-            try expect(inputTransportAllowsIdlePreparation(transport), equals: false,
-                       "wireless, aggregate and virtual inputs keep the cold path")
-        }
-        try expect(inputTransportAllowsIdlePreparation(nil), equals: false,
-                   "an unknown transport keeps the cold path")
     }
 
     private static func testSilentCaptureHint() throws {
@@ -20423,6 +20164,7 @@ private enum PresspeechSelfTest {
         try testFKeyHeldPressSuppressesRepeat()
         try testRightModifierReleaseWithLeftFlagStillSet()
         try testTogglePressFlipsOnceAndReleaseIsNoOp()
+        try testToggleRetryAfterMicrophoneFailure()
         try testToggleGatedPressDoesNotFlipToggleState()
         try testEscapePassesThroughWhenNotRecording()
         try testEscapeSuppressesCancelRepeatAndKeyUpWhileRecording()
@@ -21210,7 +20952,7 @@ private enum PresspeechSelfTest {
                     buttonTitle: "Choose…"
                 ))
             ),
-            equals: "No microphone audio reached Presspeech. Choose another input in Setup Checklist.",
+            equals: "Check microphone input. Try again or choose another input in Setup Checklist.",
             "an empty microphone capture should announce its recovery route"
         )
 
@@ -21288,7 +21030,7 @@ private enum PresspeechSelfTest {
             setupChecklistTipText(snapshot: tip(audio: SetupChecklistRowState(
                 detail: "No samples", status: "Check input", buttonTitle: "Choose…"
             )), triggerMode: .hold),
-            equals: "Choose another microphone beside Audio input, then try again.",
+            equals: "Try dictating again or choose another microphone beside Audio input.",
             "empty input tip should point to the microphone chooser"
         )
         try expect(
@@ -21811,7 +21553,7 @@ private enum PresspeechSelfTest {
         try expect(recheck(isReady: false), equals: false,
                    "a not-ready app should leave grants to startup and the readiness monitor")
         try expect(recheck(isRuntimeTransitionInProgress: true), equals: false,
-                   "startup, a model switch or an audio restart should finish before grants are re-read")
+                   "startup or a model switch should finish before grants are re-read")
         try expect(recheck(isStatusMenuOpen: true), equals: false,
                    "an app switch during menu tracking should not rebuild the displayed menu")
         // The open-time re-check runs from menuNeedsUpdate, which can come
@@ -21826,7 +21568,7 @@ private enum PresspeechSelfTest {
         try expect(recheck(.statusMenuOpen, isBusy: true), equals: false,
                    "opening the status menu must not interrupt transcription or delivery")
         try expect(recheck(.statusMenuOpen, isRuntimeTransitionInProgress: true), equals: false,
-                   "opening the status menu during startup or an audio restart should not re-read grants")
+                   "opening the status menu during startup should not re-read grants")
 
         let lostInputMonitoringTitle = permissionReadinessMenuStatusTitle(
             missingPermissions: [.inputMonitoring],
@@ -21847,7 +21589,7 @@ private enum PresspeechSelfTest {
                                     startupFailure: nil,
                                     requiresInitialDownloadChoice: false,
                                     isStartupInProgress: isStartupInProgress,
-                                    startupStatusTitle: "Restarting audio input…",
+                                    startupStatusTitle: "Loading speech model…",
                                     isCoreRuntimeReady: true,
                                     permissionReadinessTitle: permissionTitle)
         }
@@ -21874,7 +21616,7 @@ private enum PresspeechSelfTest {
         try expect(statusTitle(isReady: false,
                                isStartupInProgress: true,
                                permissionTitle: lostInputMonitoringTitle),
-                   equals: "Restarting audio input…",
+                   equals: "Loading speech model…",
                    "runtime progress should keep its priority over permission guidance")
 
         try expect(permissionBlockedChecklistOffer(source: .dictationRequest,
@@ -22215,24 +21957,13 @@ private enum PresspeechSelfTest {
             "setup checklist should show the speech model when ready"
         )
         try expect(
-            audioInputSetupRowState(isSpeechModelReady: true,
-                                    isCoreRuntimeReady: false,
-                                    isStartupInProgress: false,
-                                    failure: StartupFailure(stage: .audioInput, detail: "no input device")),
-            equals: SetupChecklistRowState(detail: "no input device",
-                                           status: "Needs retry",
-                                           buttonTitle: "Retry"),
-            "setup checklist should offer retry for audio input failures"
-        )
-        try expect(
             audioInputSetupRowState(isSpeechModelReady: false,
                                     isCoreRuntimeReady: false,
-                                    isStartupInProgress: true,
-                                    failure: nil),
+                                    isStartupInProgress: true),
             equals: SetupChecklistRowState(detail: "Available after the speech model loads.",
                                            status: "Waiting",
                                            buttonTitle: nil),
-            "setup checklist should not start audio before the speech model is ready"
+            "setup checklist should wait for the speech model"
         )
         let setupMicrophone = AudioInputDevice(id: 7,
                                                uid: "fixture-microphone",
@@ -22259,7 +21990,6 @@ private enum PresspeechSelfTest {
                 isSpeechModelReady: true,
                 isCoreRuntimeReady: true,
                 isStartupInProgress: false,
-                failure: nil,
                 configuredDetail: "Selected input: Fixture Microphone. Once available, choose Try Dictation to confirm sound reaches Presspeech."
             ),
             equals: SetupChecklistRowState(
@@ -22273,7 +22003,6 @@ private enum PresspeechSelfTest {
                 isSpeechModelReady: true,
                 isCoreRuntimeReady: true,
                 isStartupInProgress: false,
-                failure: nil,
                 configuredDetail: "The saved microphone is unavailable; Presspeech is using the system default. Choose… to select another input, then use Try Dictation to confirm sound reaches Presspeech when available.",
                 savedInputUnavailable: true
             ),
@@ -22287,8 +22016,7 @@ private enum PresspeechSelfTest {
             audioInputSetupRowState(isSpeechModelReady: true,
                                     isCoreRuntimeReady: true,
                                     isStartupInProgress: false,
-                                    failure: nil,
-                                    lastCaptureHadNoSamples: true),
+                                    notice: .noAudioCaptured),
             equals: SetupChecklistRowState(
                 detail: "No microphone samples reached Presspeech. Choose another input, then try again; use System Settings → Sound → Input to check its level.",
                 status: "Check input",
@@ -22411,12 +22139,6 @@ private enum PresspeechSelfTest {
             equals: "Free some disk space, then retry loading the speech model.",
             "disk-space failures should not add unrelated reset-cache guidance"
         )
-        try expect(
-            startupFailureDetail(stage: .audioInput, errorDescription: "no input device"),
-            equals: "no input device",
-            "non-model startup failures should keep their original detail"
-        )
-
         let coreAudioStopError = NSError(
             domain: "com.apple.coreaudio.avfaudio",
             code: 1_937_010_544,
@@ -22443,11 +22165,23 @@ private enum PresspeechSelfTest {
             equals: true,
             "CoreAudio startup errors should preserve the failed AVFAudio call"
         )
+        let notice = DictationNotice.microphoneStartFailed(detail: coreAudioErrorDescription)
         try expect(
-            startupFailureDetail(stage: .audioInput, error: coreAudioStopError).contains("restart CoreAudio"),
-            equals: true,
-            "exhausted CoreAudio startup failures should give OS recovery guidance"
+            audioInputSetupRowState(isSpeechModelReady: true,
+                                    isCoreRuntimeReady: true,
+                                    isStartupInProgress: false,
+                                    notice: notice),
+            equals: SetupChecklistRowState(detail: coreAudioErrorDescription,
+                                           status: "Check input",
+                                           buttonTitle: "Choose…"),
+            "a failed press should keep the error in Setup and offer input selection"
         )
+        try expect(notice.statusTitle.contains("Check Microphone"), equals: true,
+                   "a failed press should point to the microphone picker")
+        try expect(notice.accessibilityValue.contains("Check Microphone"), equals: true,
+                   "VoiceOver should announce the same recovery action")
+        try expect(notice.hudTitle.contains("1937010544"), equals: false,
+                   "the HUD should omit device diagnostics")
     }
 
     private static func testManualClipboardRestoreSettings() throws {
@@ -27596,29 +27330,23 @@ private enum PresspeechSelfTest {
     }
 
     private static func testAudioRouteChangeDecision() throws {
-        try expect(
-            audioStartupRetryDelaySeconds(afterFailedAttempt: 1),
-            equals: Optional(1 as UInt64),
-            "first audio startup failure should retry after one second"
-        )
-        try expect(
-            audioStartupRetryDelaySeconds(afterFailedAttempt: 2),
-            equals: Optional(3 as UInt64),
-            "second audio startup failure should retry after three seconds"
-        )
-        try expect(
-            audioStartupRetryDelaySeconds(afterFailedAttempt: 3),
-            equals: Optional(8 as UInt64),
-            "third audio startup failure should retry after eight seconds"
-        )
-        try expect(
-            audioStartupRetryDelaySeconds(afterFailedAttempt: 4),
-            equals: UInt64?.none,
-            "audio startup should stop retrying after the configured backoff schedule"
-        )
+        // Exercise ownership without constructing an audio graph or using a mic.
+        weak var retired: NSObject?
+        var pending: DispatchWorkItem?
+        do {
+            let token = NSObject()
+            retired = token
+            retireFailedAudioEngine(token) { pending = $0 }
+        }
+        try expect(retired != nil, equals: true,
+                   "the failed engine must survive synchronous teardown")
+        pending?.perform()
+        pending = nil
+        try expect(retired == nil, equals: true,
+                   "the grace period must not permanently retain the failed engine")
+
         try expect(
             audioRouteChangeAction(isTerminating: true,
-                                   isRestartingAudioInput: false,
                                    isCoreRuntimeReady: true,
                                    isRecording: false,
                                    isBusy: false,
@@ -27628,7 +27356,6 @@ private enum PresspeechSelfTest {
         )
         try expect(
             audioRouteChangeAction(isTerminating: false,
-                                   isRestartingAudioInput: false,
                                    isCoreRuntimeReady: false,
                                    isRecording: false,
                                    isBusy: false,
@@ -27638,23 +27365,30 @@ private enum PresspeechSelfTest {
         )
         try expect(
             audioRouteChangeAction(isTerminating: false,
-                                   isRestartingAudioInput: false,
                                    isCoreRuntimeReady: true,
                                    isRecording: true,
                                    isBusy: false,
                                    hasStartupTask: false),
             equals: .deferRefresh,
-            "route changes during recording should defer the restart"
+            "route changes during recording should defer input invalidation"
         )
         try expect(
             audioRouteChangeAction(isTerminating: false,
-                                   isRestartingAudioInput: false,
+                                   isCoreRuntimeReady: true,
+                                   isRecording: false,
+                                   isBusy: true,
+                                   hasStartupTask: false),
+            equals: .deferRefresh,
+            "a route change during transcription should wait until idle"
+        )
+        try expect(
+            audioRouteChangeAction(isTerminating: false,
                                    isCoreRuntimeReady: true,
                                    isRecording: false,
                                    isBusy: false,
                                    hasStartupTask: false),
-            equals: .restartNow,
-            "idle ready route changes should restart audio immediately"
+            equals: .invalidateNow,
+            "idle route changes should discard the old graph without opening a new device"
         )
         try expect(
             audioConfigurationChangeIsSuppressed(now: 10, suppressedUntil: nil),
@@ -27671,83 +27405,6 @@ private enum PresspeechSelfTest {
             equals: false,
             "configuration changes at the suppression deadline should be handled normally"
         )
-
-        // Audio-restart ownership under the completion orders a startup
-        // attempt can produce. Each restart Task checks `owns` before it
-        // writes readiness or a failure and calls `end` from its defer;
-        // prepareForStartupAttempt calls `supersede`. Every step is one
-        // main-actor turn, so a late completion can land only between steps.
-        var ordinary = AudioRestartOwnership()
-        let routeChange = ordinary.begin()
-        try expect(ordinary.isRestarting, equals: true,
-                   "a route-change restart should mark audio input as restarting")
-        try expect(
-            audioRouteChangeAction(isTerminating: false,
-                                   isRestartingAudioInput: ordinary.isRestarting,
-                                   isCoreRuntimeReady: true,
-                                   isRecording: false,
-                                   isBusy: false,
-                                   hasStartupTask: false),
-            equals: .ignore,
-            "a route change during a restart should not start an overlapping one"
-        )
-        try expect(ordinary.owns(routeChange), equals: true,
-                   "an unsuperseded restart should publish its own success or failure")
-        try expect(ordinary.end(routeChange), equals: true,
-                   "an unsuperseded restart should end its own ownership")
-        try expect(ordinary.isRestarting, equals: false,
-                   "an ended restart should let the next route change restart audio")
-        try expect(ordinary.end(routeChange), equals: false,
-                   "ending a restart twice should change nothing")
-
-        // Setup's Download Model, a Retry, a model switch or a confirmed cache
-        // reset supersedes a restart that is sleeping between retries. Its late
-        // success would otherwise publish Ready while the model loads, and its
-        // late failure an audio error over the newer attempt.
-        var superseded = AudioRestartOwnership()
-        let stale = superseded.begin()
-        superseded.supersede()
-        try expect(superseded.isRestarting, equals: false,
-                   "a startup attempt should end the restart it supersedes")
-        try expect(
-            audioRouteChangeAction(isTerminating: false,
-                                   isRestartingAudioInput: superseded.isRestarting,
-                                   isCoreRuntimeReady: false,
-                                   isRecording: false,
-                                   isBusy: false,
-                                   hasStartupTask: true),
-            equals: .rebuildMenuOnly,
-            "a route change during the superseding startup should only refresh the menu"
-        )
-        try expect(superseded.owns(stale), equals: false,
-                   "a superseded restart's late success or failure must publish nothing")
-        try expect(superseded.end(stale), equals: false,
-                   "a superseded restart's defer should change nothing")
-
-        // The startup reaches Ready and a new route change restarts audio
-        // before the stale Task's cancelled sleep has resumed.
-        let newer = superseded.begin()
-        try expect(newer != stale, equals: true,
-                   "a newer restart must never reuse a superseded attempt")
-        try expect(superseded.owns(stale), equals: false,
-                   "a stale completion must not publish for the newer restart")
-        try expect(superseded.end(stale), equals: false,
-                   "a stale completion must not end the newer restart")
-        try expect(superseded.isRestarting, equals: true,
-                   "the newer restart should still own audio input after a stale completion")
-        try expect(superseded.owns(newer), equals: true,
-                   "the newer restart should publish its own result")
-        try expect(superseded.end(newer), equals: true,
-                   "the newer restart should end its own ownership")
-        try expect(superseded.isRestarting, equals: false,
-                   "no restart should remain after the newer one ends")
-
-        // A startup with no restart in flight supersedes nothing later.
-        var idle = AudioRestartOwnership()
-        idle.supersede()
-        let afterIdleSupersede = idle.begin()
-        try expect(idle.owns(afterIdleSupersede), equals: true,
-                   "an earlier supersede should not affect a later restart")
     }
 
     private static func testRecordingLifecycle() throws {
@@ -28636,8 +28293,8 @@ private enum PresspeechSelfTest {
                                       hasStartupTask: false,
                                       isBusy: false,
                                       isSpeechModelReady: true),
-            equals: .startAudioRuntime,
-            "wake after a loaded model should restart audio without reloading the model"
+            equals: .restoreHotkey,
+            "wake with a loaded model should restore only the shortcut"
         )
         try expect(
             wakeRuntimeRecoveryAction(shouldResumeAfterWake: true,
@@ -28783,6 +28440,23 @@ private enum PresspeechSelfTest {
             equals: HotkeyTransitionResult(suppress: true, actions: [.release]),
             "second toggle press should stop"
         )
+    }
+
+    private static func testToggleRetryAfterMicrophoneFailure() throws {
+        var state = HotkeyTransitionState()
+        let key = hotkeyChoice(forKeycode: 96)
+        let down = event(.keyDown, keycode: key.keycode)
+        let up = event(.keyUp, keycode: key.keycode)
+        try expect(state.transition(for: down, hotkey: key, triggerMode: .toggle, isRecording: false),
+                   equals: HotkeyTransitionResult(suppress: true, actions: [.press]),
+                   "the first toggle press should request the microphone")
+        // handlePress resets the toggle when the engine throws, before key-up.
+        state.resetToggleState()
+        try expect(state.transition(for: up, hotkey: key, triggerMode: .toggle, isRecording: false),
+                   equals: .suppressOnly, "key-up after a failed start should not stop a recording")
+        try expect(state.transition(for: down, hotkey: key, triggerMode: .toggle, isRecording: false),
+                   equals: HotkeyTransitionResult(suppress: true, actions: [.press]),
+                   "the next toggle press must retry without a second key cycle")
     }
 
     private static func testToggleGatedPressDoesNotFlipToggleState() throws {
