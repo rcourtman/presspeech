@@ -55,6 +55,13 @@ checks, use the worksheet's counts-only download above.
 - **macOS install or permissions:** check the [macOS install guide](https://rcourtman.github.io/presspeech/install.html), [FAQ](https://rcourtman.github.io/presspeech/faq.html), and [troubleshooting guide](https://rcourtman.github.io/presspeech/troubleshooting.html).
 - **Windows install or model setup:** check the [Windows install guide](https://rcourtman.github.io/presspeech/windows.html) and [Windows technical guide](windows/README.md).
 
+On macOS builds with on-demand microphone startup, waking the Mac restores
+the shortcut without testing the microphone. Wait for the recording cue
+before speaking, especially on the first press after sleep. If you see
+**Mic unavailable**, try dictating again or choose **Check Microphone…**
+in the menu. In Setup, choose another input and use **Try Dictation** to
+confirm that speech reaches Presspeech.
+
 If the problem remains, search the [existing issues](https://github.com/rcourtman/presspeech/issues). A matching open thread may still accept a comment; check before preparing a public reply. New issue forms are not a usable route while GitHub restricts issue creation, so keep the draft private if no suitable thread is available.
 
 <details>

@@ -1634,6 +1634,21 @@ item after the development-wrapper launch check.
   menu, error cue, and VoiceOver report that the recording was too short instead
   of returning silently to Ready. Retry immediately and confirm the old notice
   cannot hide the new recording state.
+- With the built-in microphone selected, launch with a cached model and all
+  permissions granted. Sleep and wake the Mac, then repeat with a brief lid
+  opening and another sleep before dictating. Check that the shortcut returns
+  on each wake. Neither launch nor wake should start the engine or light the
+  microphone indicator. Check again after switching inputs while idle.
+- Dictate into a blank field after wake. Verify the first words and the
+  inserted text. Repeat within five seconds, then after the idle close.
+  Compare cold and warm press-to-first-buffer times against the previous
+  build. Check that the microphone indicator goes out after idle and stays
+  off until another request. Repeat with a USB input.
+- With a test input that fails to start, try both **Press and hold** and
+  **Press to toggle**. Confirm **Mic unavailable** appears and **Check
+  Microphone…** opens Setup with **Check input** and **Choose…**. After the
+  input recovers, the next press should start dictation without reloading
+  the model or restarting the app. Repeat after choosing a working input.
 - In Setup Checklist, confirm **Audio input** names the saved microphone (or
   system default) and that **Choose…** opens the same current, keyboard-navigable
   device list as Settings → Dictation → Microphone. Disconnect a selected
@@ -1645,7 +1660,7 @@ item after the development-wrapper launch check.
   microphone audio — choose Check Microphone**. The direct **Check Microphone…**
   action must open Setup, whose Audio input row changes to **Check input** and
   exposes **Choose…**; VoiceOver must announce the same recovery instruction.
-  Selecting an input must clear the stale notice before audio restarts.
+  Selecting an input must clear the stale notice without opening the microphone.
 - The following manual-restore checks apply to macOS 0.3.8 and later, which
   contain **Keep Previous Clipboard for Manual Restore**. They do not apply to
   legacy macOS 0.3.7's automatic restore timer.
