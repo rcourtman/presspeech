@@ -4,7 +4,7 @@ pynput>=1.7.6
 pystray>=0.19.5
 Pillow>=13.0.0
 pycaw==20260927
-tk-uia==0.8.0
+tk-uia==0.8.1
 numpy>=1.26.0
 soundfile>=0.12.1
 transformers>=5.14.1,<6
